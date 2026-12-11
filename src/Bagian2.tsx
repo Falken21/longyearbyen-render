@@ -1,6 +1,6 @@
 import React from "react";
 import * as THREE from "three";
-import { useCurrentFrame } from "remotion";
+import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { Canvas45, CineGrade } from "./shell";
 import { RigCam, ctex, clamp01, lerp, lerpV, easeInOutSoft, lcg, type V3 } from "./rig";
 import { PhotoLoader } from "./phototex";
@@ -12,35 +12,31 @@ const FPS = 30;
 /* TANPA subtitle narasi (keputusan Falken 11 Des): teks hanya papan/
    label dalam-dunia. Deterministik murni fungsi frame. */
 
+/* BAHASA KAMERA BARU (revisi Falken 11 Des 08:57): kamera SANTAI —
+   satu bidikan per kalimat, gerakan sangat pelan satu arah (push-in
+   halus / drift kecil), TANPA orbit, TANPA zoom-sambar. Bidikan
+   penjelasan (S09/S10/S11/S15) praktis DIAM terfokus; yang bergerak
+   animasi di dalam dunianya. Perpindahan antar-segmen ditangani
+   TRANSISI bervariatif (lihat TRANSITIONS di bawah), bukan kamera. */
 type Shot = {
   a: number; b: number;
   camA: V3; camB: V3; lookA: V3; lookB: V3; fovA: number; fovB: number;
 };
 const SHOTS: Shot[] = [
-  // S09a belahan permafrost lebar utuh dari barat daya, tokoh terpisah kiri
-  { a: 0, b: 2.10, camA: [-5.4, 5.2, -7.4], camB: [-2.6, 4.3, -9.2], lookA: [0.1, 1.7, -21.8], lookB: [0.1, 1.65, -21.8], fovA: 54, fovB: 52 },
-  // S09b orbit lanjut ke tenggara: label + termometer -12°C terbaca
-  { a: 2.10, b: 4.20, camA: [2.7, 4.1, -9.6], camB: [4.7, 3.5, -11.2], lookA: [0.0, 1.6, -21.8], lookB: [0.1, 1.55, -21.8], fovA: 54, fovB: 52 },
-  // S10a peti dalam balok es + halaman kalender beterbangan (sapu kiri)
-  { a: 4.20, b: 5.68, camA: [-4.9, 3.3, -14.4], camB: [-1.6, 2.7, -15.9], lookA: [0.3, 1.55, -21.6], lookB: [0.3, 1.5, -21.6], fovA: 52, fovB: 50 },
-  // S10b orbit ke sisi kanan, peti tetap utuh di dalam es
-  { a: 5.68, b: 7.16, camA: [2.1, 2.8, -15.6], camB: [4.5, 3.4, -13.9], lookA: [0.3, 1.5, -21.6], lookB: [0.3, 1.55, -21.6], fovA: 50, fovB: 52 },
-  // S11a ZOOM-SAMBAR ke balok es
-  { a: 7.16, b: 8.00, camA: [4.5, 3.4, -13.9], camB: [1.7, 2.1, -16.1], lookA: [0.3, 1.55, -21.6], lookB: [0.3, 1.45, -21.6], fovA: 52, fovB: 43 },
-  // S11b rayap dekat: embun beku merambat + retakan cahaya
-  { a: 8.00, b: 9.96, camA: [1.7, 2.1, -16.1], camB: [1.15, 1.9, -16.9], lookA: [0.3, 1.45, -21.6], lookB: [0.25, 1.4, -21.6], fovA: 43, fovB: 41 },
-  // S12 malam biru: tokoh lentera berjalan jalur bersih ke gerbang kuburan
-  { a: 9.96, b: 12.96, camA: [3.4, 3.7, -16.8], camB: [0.4, 2.9, -20.3], lookA: [-2.6, 1.1, -26.5], lookB: [-3.8, 1.15, -27.6], fovA: 52, fovB: 50 },
-  // S13 papan 1918 terbaca + tujuh salib disorot bergilir + siluet penambang
-  { a: 12.96, b: 16.82, camA: [2.7, 3.3, -18.3], camB: [-0.4, 2.8, -20.6], lookA: [-4.0, 1.3, -28.0], lookB: [-4.4, 1.25, -28.2], fovA: 50, fovB: 48 },
-  // S14a ilmuwan jaket oranye membuka lapisan es, tokoh utama menyaksikan
-  { a: 16.82, b: 18.60, camA: [-4.7, 3.1, -15.4], camB: [-1.8, 2.7, -16.0], lookA: [0.3, 1.5, -21.6], lookB: [0.3, 1.5, -21.6], fovA: 52, fovB: 50 },
-  // S14b orbit kanan, tutup es terangkat penuh, cahaya dari dalam
-  { a: 18.60, b: 20.26, camA: [2.0, 2.7, -15.8], camB: [3.5, 2.9, -16.6], lookA: [0.3, 1.55, -21.6], lookB: [0.3, 1.6, -21.6], fovA: 50, fovB: 48 },
-  // S15a kaca pembesar menyapu balok es, label JEJAK VIRUS 1918
-  { a: 20.26, b: 21.72, camA: [-3.1, 2.6, -16.2], camB: [-0.9, 2.3, -16.6], lookA: [0.3, 1.7, -21.6], lookB: [0.3, 1.65, -21.6], fovA: 50, fovB: 47 },
-  // S15b dorong dekat: partikel virus bercahaya membesar di bawah lensa
-  { a: 21.72, b: 23.17, camA: [1.2, 2.2, -16.5], camB: [1.9, 2.05, -17.0], lookA: [0.3, 1.65, -21.6], lookB: [0.3, 1.6, -21.6], fovA: 47, fovB: 44 },
+  // S09 PENJELASAN permafrost: kamera diam lebar, papan+termometer utuh
+  { a: 0, b: 4.20, camA: [0.1, 3.35, -8.6], camB: [0.1, 3.3, -8.95], lookA: [0.1, 2.05, -21.9], lookB: [0.1, 2.02, -21.9], fovA: 50, fovB: 50 },
+  // S10 PENJELASAN peti dalam es: diam, push-in sangat pelan
+  { a: 4.20, b: 7.16, camA: [0.3, 2.95, -10.2], camB: [0.3, 2.91, -10.55], lookA: [0.3, 1.8, -21.6], lookB: [0.3, 1.78, -21.6], fovA: 50, fovB: 50 },
+  // S11 PENJELASAN embun beku: push-in berlanjut mulus dari S10, tetap santai
+  { a: 7.16, b: 9.96, camA: [0.3, 2.91, -10.55], camB: [0.3, 2.83, -11.25], lookA: [0.3, 1.78, -21.6], lookB: [0.3, 1.75, -21.6], fovA: 50, fovB: 49 },
+  // S12 malam kuburan: drift pelan satu arah mengikuti tokoh berjalan
+  { a: 9.96, b: 12.96, camA: [3.0, 3.4, -16.9], camB: [2.65, 3.32, -17.35], lookA: [-2.9, 1.05, -27.2], lookB: [-3.05, 1.02, -27.4], fovA: 52, fovB: 52 },
+  // S13 papan 1918 + tujuh salib: kamera diam terfokus, sorotan yang bergerak
+  { a: 12.96, b: 16.82, camA: [0.9, 3.1, -17.6], camB: [0.72, 3.06, -17.95], lookA: [-3.9, 1.0, -28.6], lookB: [-3.95, 0.98, -28.6], fovA: 52, fovB: 52 },
+  // S14 ilmuwan membuka es: push-in pelan, tutup es yang bergerak
+  { a: 16.82, b: 20.26, camA: [0.3, 3.05, -10.0], camB: [0.3, 3.0, -10.4], lookA: [0.3, 1.85, -21.6], lookB: [0.3, 1.82, -21.6], fovA: 50, fovB: 50 },
+  // S15 PENJELASAN jejak virus: diam lebar, papan utuh, kaca pembesar bergerak
+  { a: 20.26, b: 23.17, camA: [0.3, 2.95, -9.8], camB: [0.3, 2.91, -10.25], lookA: [0.3, 1.95, -21.7], lookB: [0.3, 1.93, -21.7], fovA: 50, fovB: 50 },
 ];
 
 /* ---------- tekstur kanvas kecil (SwiftShader-ramping) ---------- */
@@ -55,7 +51,10 @@ const boardTex = (key: string, lines: string[], big = 150) =>
     g.fillStyle = "rgba(240,246,255,.9)"; g.fillRect(0, 0, 1024, 20);
     g.textAlign = "center"; g.textBaseline = "middle";
     lines.forEach((ln, i) => {
-      g.font = `900 ${i === 0 ? big : big * 0.92}px Arial`;
+      let fs = i === 0 ? big : big * 0.92;
+      g.font = `900 ${fs}px Arial`;
+      const w = g.measureText(ln).width;
+      if (w > 920) { fs = Math.floor(fs * 920 / w); g.font = `900 ${fs}px Arial`; }
       g.fillStyle = i === 0 ? "#FFF3D8" : "#FFD24A";
       g.fillText(ln, 512, lines.length === 1 ? 262 : 150 + i * 205);
     });
@@ -416,9 +415,9 @@ const IceBlock: React.FC<{
       if (k <= 0) return null;
       const px = -1.45 + (i % 5) * 0.72, py = 1.05 + Math.floor(i / 5) * 0.85;
       return (
-        <mesh key={i} position={[px, py, 0.765]} scale={[0.4 + k * 0.85, 0.4 + k * 0.85, 1]}>
+        <mesh key={i} position={[px, py, 0.765]} scale={[0.35 + k * 0.55, 0.35 + k * 0.55, 1]}>
           <planeGeometry args={[1.05, 1.05]} />
-          <meshBasicMaterial map={frostTex()} transparent opacity={0.25 + k * 0.65} depthWrite={false} />
+          <meshBasicMaterial map={frostTex()} transparent opacity={0.10 + k * 0.34} depthWrite={false} />
         </mesh>
       );
     })}
@@ -427,7 +426,7 @@ const IceBlock: React.FC<{
       <mesh position={[0, 1.55, 0.78]}>
         <planeGeometry args={[3.5, 1.7]} />
         <meshBasicMaterial map={crackTex()} transparent
-          opacity={crackK * (0.75 + Math.sin(f * 0.3) * 0.25)} depthWrite={false} />
+          opacity={crackK * (0.5 + Math.sin(f * 0.3) * 0.18)} depthWrite={false} />
       </mesh>
     )}
     {openK > 0.05 && (
@@ -474,198 +473,261 @@ const Magnifier: React.FC<{ p: V3; f: number }> = ({ p, f }) => (
   </group>
 );
 
-/* ---------- komposisi ---------- */
-export const Bagian2: React.FC = () => {
-  const f = useCurrentFrame();
-  const t = f / FPS;
+/* ---------- komposisi ----------
+   SceneAt(t): satu adegan utuh pada waktu t (deterministik).
+   Bagian2: memilih adegan + TRANSISI antar-segmen. Selama jendela
+   transisi (±0,6 dtk mengangkangi batas kalimat) adegan keluar dan
+   masuk dirender bertumpuk dengan efek bervariatif:
+   - frost   : dissolve berkabut es + blur meleleh (S09->S10)
+   - pulse   : denyut cahaya lembut, kamera berlanjut (S10->S11)
+   - dipblue : celup biru malam (S11->S12)
+   - lantern : lingkaran cahaya lentera membuka (S12->S13)
+   - snow    : sapuan salju dari kiri (S13->S14)
+   - iris    : iris hijau virus membuka (S14->S15) */
+const SceneAt: React.FC<{ t: number }> = ({ t }) => {
+  const f = Math.round(t * FPS);
   const shotIdx = Math.max(0, SHOTS.findIndex((s) => t < s.b));
   const shot = SHOTS[shotIdx] ?? SHOTS[SHOTS.length - 1];
   const raw = clamp01((t - shot.a) / (shot.b - shot.a));
   const e = easeInOutSoft(raw);
   const look = lerpV(shot.lookA, shot.lookB, e);
-  /* KAMERA ORBIT SINEMATIK seperti Bagian1: busur ayun mengelilingi
-     subjek, arah bergantian antar-bidikan, ujung bidikan persis. */
-  const baseCam = lerpV(shot.camA, shot.camB, e);
-  const arcAmp = shot.a >= 7.16 && shot.b <= 8.0 ? 0.04 : 0.10;
-  const arc = (shotIdx % 2 === 0 ? 1 : -1) * arcAmp * Math.sin(raw * Math.PI);
-  const off: V3 = [baseCam[0] - look[0], baseCam[1] - look[1], baseCam[2] - look[2]];
-  const cosA = Math.cos(arc), sinA = Math.sin(arc);
-  const cam: V3 = [
-    look[0] + off[0] * cosA + off[2] * sinA,
-    baseCam[1] + Math.sin(raw * Math.PI) * 0.30,
-    look[2] - off[0] * sinA + off[2] * cosA,
-  ];
+  const cam = lerpV(shot.camA, shot.camB, e); // santai: tanpa orbit/bob
   const fov = lerp(shot.fovA, shot.fovB, e);
   const seg = (a: number, b: number) => clamp01((t - a) / (b - a));
   const eSeg = (a: number, b: number) => easeInOutSoft(seg(a, b));
   const night = t >= 9.96 && t < 16.82;
 
-  /* tokoh utama: selalu di jalan/area terbuka, jalur bersih */
-  let charPos: V3 = [-2.05, 0, -17.6];
+  /* tokoh utama: di pinggir bingkai, tidak menutupi elemen penjelasan */
+  let charPos: V3 = [-1.95, 0, -17.9];
   let charRot = 2.79, walk = 0;
   let pose: "idle" | "lantern" | "wave" | "rifle" = "lantern";
-  if (t < 4.20) { /* S09 menyaksikan belahan dari kiri, tidak menutupi */ }
-  else if (t < 9.96) { charPos = [-2.1, 0, -18.9]; charRot = 2.62; pose = "idle"; }
-  else if (t < 12.96) { /* S12 lajur barat lurus lalu melengkung ke gerbang,
-      jauh dari lampu (-2.75,-21.8) dan papan beruang (2.85,-19.6) */
+  if (t < 4.20) { /* S09 menyaksikan belahan dari kiri depan */ }
+  else if (t < 9.96) { charPos = [-1.85, 0, -18.7]; charRot = 2.62; pose = "idle"; }
+  else if (t < 12.96) { /* S12 lajur bersih ke gerbang kuburan */
     const r = pathAt([[-1.15, -20.6], [-1.25, -23.4], [-1.85, -24.9], [-2.32, -25.55]], eSeg(9.96, 12.96));
     charPos = r.pos; walk = 1; pose = "lantern";
     charRot = angLerp(r.heading, -2.15, seg(12.45, 12.96));
-  } else if (t < 16.82) { charPos = [-1.62, 0, -24.85]; charRot = -2.32; pose = "lantern"; }
-  else if (t < 20.26) { charPos = [-1.95, 0, -20.65]; charRot = 2.72; pose = "idle"; }
-  else { charPos = [-2.15, 0, -19.8]; charRot = 2.88; pose = "idle"; }
+  } else if (t < 16.82) { charPos = [-0.7, 0, -24.7]; charRot = -2.32; pose = "lantern"; }
+  else if (t < 20.26) { charPos = [-1.9, 0, -19.4]; charRot = 2.72; pose = "idle"; }
+  else { charPos = [-1.9, 0, -19.0]; charRot = 2.88; pose = "idle"; }
 
   const frostK = eSeg(8.05, 9.85);
   const crackK = eSeg(8.55, 9.9);
   const openK = eSeg(17.15, 19.9);
-  /* sorotan bergilir tujuh salib selama S13 */
   const crossIdx = Math.min(6, Math.floor(seg(13.15, 16.65) * 7));
   const crossPulse = 0.75 + Math.sin(f * 0.45) * 0.25;
   const years = [1918, 1940, 1970, 2000, 2020, 2026];
 
   return (
-    <PhotoLoader>
-      <Canvas45 camPos={cam} fov={fov} bg={night ? "#0A1834" : "#33507E"}
-        exposure={night ? 1.08 : 1.18} camFar={260}>
-        <World f={f} night={night} cemetery1918={t >= 9.96} />
-        {night && <fog attach="fog" args={["#16294D", 15, 58]} />}
-        <StickChar pos={charPos} rotY={charRot} phase={f * 0.30}
-          pose={pose} walk={walk} />
+    <Canvas45 camPos={cam} fov={fov} bg={night ? "#0A1834" : "#33507E"}
+      exposure={night ? 1.08 : 1.18} camFar={260}>
+      <World f={f} night={night} cemetery1918={t >= 12.96 && t < 16.82} />
+      {night && <fog attach="fog" args={["#16294D", 15, 58]} />}
+      <StickChar pos={charPos} rotY={charRot} phase={f * 0.30}
+        pose={pose} walk={walk} />
 
-        {/* ===== S09 permafrost ===== */}
-        {t < 4.20 && (
-          <group>
-            <PermafrostCut f={f} />
-            <Board p={[0.45, 0, -22.55]} rotY={0.04} w={3.4} h={1.15}
-              tex={boardTex("b2-permafrost", ["PERMAFROST"], 168)} postH={2.95} />
-            {/* termometer raksasa di kanan belahan, di bawah nol */}
-            <group position={[2.95, 0, -22.35]} rotation={[0, -0.22, 0]}>
-              <Cyl p={[0, 0.55, -0.08]} rt={0.06} rb={0.08} h={1.1} c="#4E3A28" rough={1} />
-              <mesh position={[0, 2.15, 0]} castShadow>
-                <boxGeometry args={[0.92, 2.55, 0.09]} />
-                <meshStandardMaterial map={thermoTex()} roughness={0.65} />
+      {/* ===== S09 permafrost ===== */}
+      {t < 4.20 && (
+        <group>
+          <PermafrostCut f={f} />
+          <Board p={[0.45, 0, -22.55]} rotY={0.04} w={3.4} h={1.15}
+            tex={boardTex("b2-permafrost", ["PERMAFROST"], 168)} postH={2.95} />
+          <group position={[2.55, 0, -22.35]} rotation={[0, -0.22, 0]}>
+            <Cyl p={[0, 0.55, -0.08]} rt={0.06} rb={0.08} h={1.1} c="#4E3A28" rough={1} />
+            <mesh position={[0, 2.15, 0]} castShadow>
+              <boxGeometry args={[0.92, 2.55, 0.09]} />
+              <meshStandardMaterial map={thermoTex()} roughness={0.65} />
+            </mesh>
+            <B p={[0, 3.48, 0]} s={[1.02, 0.09, 0.2]} c="#F2F7FC" rough={1} />
+            <pointLight position={[0, 2.1, 0.8]} intensity={7} distance={6} color="#BFE6FF" />
+          </group>
+        </group>
+      )}
+
+      {/* ===== S10–S11 peti dalam es + kalender + embun beku ===== */}
+      {t >= 4.20 && t < 9.96 && (
+        <group>
+          <IceBlock f={f} frostK={t >= 7.16 ? frostK : 0} crackK={t >= 7.16 ? crackK : 0} />
+          {t < 7.60 && years.map((yr, i) => {
+            const a = t * 0.55 + (i / years.length) * Math.PI * 2;
+            const px = 0.3 + Math.cos(a) * 2.35;
+            const py = 2.85 + Math.sin(a) * 0.6 + Math.sin(t * 1.6 + i * 1.9) * 0.08;
+            const pz = -21.6 + Math.sin(a) * 0.9;
+            const fade = t > 7.16 ? 1 - seg(7.16, 7.6) : 1;
+            return (
+              <mesh key={yr} position={[px, py, pz]}
+                rotation={[Math.sin(t * 1.2 + i) * 0.25, Math.cos(a) * 0.45, Math.sin(t * 0.9 + i * 2.1) * 0.3]}>
+                <planeGeometry args={[0.72, 0.94]} />
+                <meshStandardMaterial map={calTex(yr)} side={THREE.DoubleSide}
+                  roughness={0.85} transparent opacity={fade} />
               </mesh>
-              <B p={[0, 3.48, 0]} s={[1.02, 0.09, 0.2]} c="#F2F7FC" rough={1} />
-              <pointLight position={[0, 2.1, 0.8]} intensity={7} distance={6} color="#BFE6FF" />
-            </group>
+            );
+          })}
+        </group>
+      )}
+
+      {/* ===== S12–S13 kuburan malam: kabut rendah ===== */}
+      {night && Array.from({ length: 8 }).map((_, i) => (
+        <sprite key={i}
+          position={[-4.6 + (i % 4) * 2.1 + Math.sin(f * 0.012 + i * 2.3) * 0.9,
+            0.55 + (i % 3) * 0.30, -24.5 - Math.floor(i / 4) * 4.5]}
+          scale={[5.2, 1.7, 1]}>
+          <spriteMaterial map={puffTex()} color="#AFC6E8" transparent
+            opacity={0.20} depthWrite={false} />
+        </sprite>
+      ))}
+
+      {/* ===== S13 sorotan lentera bergilir + siluet penambang ===== */}
+      {t >= 12.96 && t < 16.82 && (
+        <group>
+          {CROSSES.map(([cx, cz], i) => {
+            const wp = cemWorld(cx, cz);
+            const active = i === crossIdx;
+            return (
+              <group key={i} position={[wp[0], wp[1], wp[2]]} rotation={[0, 0.22, 0]} scale={1.25}>
+                <B p={[0, 0.62, 0.055]} s={[0.10, 1.02, 0.03]} c="#FFE2A0"
+                  emissive="#FFAA44" ei={active ? 2.2 * crossPulse : 0.12}
+                  rough={0.4} opacity={active ? 0.92 : 0.14} />
+                <B p={[0, 0.82, 0.055]} s={[0.54, 0.10, 0.03]} c="#FFE2A0"
+                  emissive="#FFAA44" ei={active ? 2.2 * crossPulse : 0.12}
+                  rough={0.4} opacity={active ? 0.92 : 0.14} />
+                {active && (
+                  <group>
+                    <sprite position={[0, 0.72, 0.25]} scale={[1.9 * crossPulse, 1.9 * crossPulse, 1]}>
+                      <spriteMaterial map={glowTex()} transparent opacity={0.85} depthWrite={false} />
+                    </sprite>
+                    <pointLight position={[0, 0.9, 0.9]} intensity={20} distance={7} color="#FFB060" />
+                  </group>
+                )}
+              </group>
+            );
+          })}
+          {[0, 1].map((i) => {
+            const k = seg(13.0 + i * 1.15, 16.8);
+            const mx = lerp(-9.2, -1.8, easeInOutSoft(k));
+            return (
+              <sprite key={i}
+                position={[mx, 1.35 + Math.abs(Math.sin(f * 0.16 + i * 2)) * 0.07, -32.9 - i * 0.7]}
+                scale={[0.95, 1.66, 1]}>
+                <spriteMaterial map={minerTex()} transparent opacity={0.52} depthWrite={false} />
+              </sprite>
+            );
+          })}
+        </group>
+      )}
+
+      {/* ===== S14 ilmuwan membuka lapisan es ===== */}
+      {t >= 16.82 && t < 20.26 && (
+        <group>
+          <IceBlock f={f} openK={openK} frostK={0.35} />
+          <StickChar pos={[1.85, 0, -20.85]} rotY={-2.02} phase={f * 0.30}
+            pose="idle" walk={0} shirt="#FF7A1A" face="calm" />
+          <group position={[2.75, 0, -22.15]}>
+            {[0, 1, 2].map((i) => (
+              <Cyl key={i} p={[Math.cos(i * 2.1) * 0.34, 0.75, Math.sin(i * 2.1) * 0.34]}
+                rt={0.03} rb={0.03} h={1.55} r={[Math.sin(i * 2.1) * 0.42, 0, -Math.cos(i * 2.1) * 0.42]}
+                c="#2A2D36" metal={0.6} rough={0.45} />
+            ))}
+            <B p={[0, 1.62, 0]} s={[0.42, 0.30, 0.16]} r={[0.25, -0.5, 0]} c="#232833" metal={0.5} rough={0.45} />
+            <B p={[-0.08, 1.60, 0.09]} s={[0.32, 0.21, 0.04]} r={[0.25, -0.5, 0]}
+              c="#FFE2B0" emissive="#FFAA44" ei={2.6} rough={0.3} />
+            <pointLight position={[-0.3, 1.7, 0.5]} intensity={18} distance={9} color="#FFC978" />
           </group>
-        )}
-
-        {/* ===== S10–S11 peti dalam es + kalender + embun beku ===== */}
-        {t >= 4.20 && t < 9.96 && (
-          <group>
-            <IceBlock f={f} frostK={t >= 7.16 ? frostK : 0} crackK={t >= 7.16 ? crackK : 0} />
-            {t < 7.60 && years.map((yr, i) => {
-              const a = t * 0.85 + (i / years.length) * Math.PI * 2;
-              const px = 0.3 + Math.cos(a) * 2.75;
-              const py = 2.75 + Math.sin(a) * 0.72 + Math.sin(t * 2.2 + i * 1.9) * 0.10;
-              const pz = -21.6 + Math.sin(a) * 1.05;
-              const fade = t > 7.16 ? 1 - seg(7.16, 7.6) : 1;
-              return (
-                <mesh key={yr} position={[px, py, pz]}
-                  rotation={[Math.sin(t * 1.7 + i) * 0.35, Math.cos(a) * 0.55, Math.sin(t * 1.3 + i * 2.1) * 0.4]}>
-                  <planeGeometry args={[0.72, 0.94]} />
-                  <meshStandardMaterial map={calTex(yr)} side={THREE.DoubleSide}
-                    roughness={0.85} transparent opacity={fade} />
-                </mesh>
-              );
-            })}
+          <group position={[2.55, 0, -20.35]} rotation={[0, 0.4, 0]}>
+            <B p={[0, 0.24, 0]} s={[0.78, 0.48, 0.5]} c="#C62F2F" rough={0.6} />
+            <B p={[0, 0.52, 0]} s={[0.82, 0.10, 0.54]} c="#8E1F1F" rough={0.6} />
+            <B p={[0, 0.64, 0]} s={[0.42, 0.07, 0.09]} c="#2A2D36" metal={0.6} rough={0.4} />
           </group>
-        )}
+        </group>
+      )}
 
-        {/* ===== S12–S13 kuburan malam: kabut rendah ===== */}
-        {night && Array.from({ length: 8 }).map((_, i) => (
-          <sprite key={i}
-            position={[-4.6 + (i % 4) * 2.1 + Math.sin(f * 0.012 + i * 2.3) * 0.9,
-              0.55 + (i % 3) * 0.30, -24.5 - Math.floor(i / 4) * 4.5]}
-            scale={[5.2, 1.7, 1]}>
-            <spriteMaterial map={puffTex()} color="#AFC6E8" transparent
-              opacity={0.20} depthWrite={false} />
-          </sprite>
-        ))}
+      {/* ===== S15 jejak virus + kaca pembesar ===== */}
+      {t >= 20.26 && (
+        <group>
+          <IceBlock f={f} coffin={false} virus frostK={0.22} />
+          <Board p={[0.3, 0, -22.75]} rotY={0.03} w={3.1} h={1.35}
+            tex={boardTex("b2-virus", ["JEJAK VIRUS", "1918"], 148)} postH={2.55} />
+          <Magnifier
+            p={[0.3 + Math.sin((t - 20.26) * 1.1) * 0.8,
+              1.62 + Math.sin((t - 20.26) * 1.6) * 0.16, -20.42]}
+            f={f} />
+        </group>
+      )}
 
-        {/* ===== S13 sorotan lentera bergilir + siluet penambang ===== */}
-        {t >= 12.96 && t < 16.82 && (
-          <group>
-            {CROSSES.map(([cx, cz], i) => {
-              const wp = cemWorld(cx, cz);
-              const active = i === crossIdx;
-              return (
-                <group key={i} position={[wp[0], wp[1], wp[2]]} rotation={[0, 0.22, 0]} scale={1.25}>
-                  {/* salib cahaya penegas di atas salib asli */}
-                  <B p={[0, 0.62, 0.055]} s={[0.10, 1.02, 0.03]} c="#FFE2A0"
-                    emissive="#FFAA44" ei={active ? 2.2 * crossPulse : 0.12}
-                    rough={0.4} opacity={active ? 0.92 : 0.14} />
-                  <B p={[0, 0.82, 0.055]} s={[0.54, 0.10, 0.03]} c="#FFE2A0"
-                    emissive="#FFAA44" ei={active ? 2.2 * crossPulse : 0.12}
-                    rough={0.4} opacity={active ? 0.92 : 0.14} />
-                  {active && (
-                    <group>
-                      <sprite position={[0, 0.72, 0.25]} scale={[1.9 * crossPulse, 1.9 * crossPulse, 1]}>
-                        <spriteMaterial map={glowTex()} transparent opacity={0.85} depthWrite={false} />
-                      </sprite>
-                      <pointLight position={[0, 0.9, 0.9]} intensity={20} distance={7} color="#FFB060" />
-                    </group>
-                  )}
-                </group>
-              );
-            })}
-            {/* dua siluet penambang samar melintas di belakang kuburan */}
-            {[0, 1].map((i) => {
-              const k = seg(13.0 + i * 1.15, 16.8);
-              const mx = lerp(-9.2, -1.8, easeInOutSoft(k));
-              return (
-                <sprite key={i}
-                  position={[mx, 1.35 + Math.abs(Math.sin(f * 0.16 + i * 2)) * 0.07, -32.9 - i * 0.7]}
-                  scale={[0.95, 1.66, 1]}>
-                  <spriteMaterial map={minerTex()} transparent opacity={0.52} depthWrite={false} />
-                </sprite>
-              );
-            })}
-          </group>
-        )}
+      <RigCam pos={cam} look={look} fov={fov} />
+    </Canvas45>
+  );
+};
 
-        {/* ===== S14 ilmuwan membuka lapisan es ===== */}
-        {t >= 16.82 && t < 20.26 && (
-          <group>
-            <IceBlock f={f} openK={openK} frostK={0.35} />
-            <StickChar pos={[1.85, 0, -20.85]} rotY={-2.02} phase={f * 0.30}
-              pose="idle" walk={0} shirt="#FF7A1A" face="calm" />
-            {/* lampu kerja tripod + peti alat di sisi ilmuwan */}
-            <group position={[2.75, 0, -22.15]}>
-              {[0, 1, 2].map((i) => (
-                <Cyl key={i} p={[Math.cos(i * 2.1) * 0.34, 0.75, Math.sin(i * 2.1) * 0.34]}
-                  rt={0.03} rb={0.03} h={1.55} r={[Math.sin(i * 2.1) * 0.42, 0, -Math.cos(i * 2.1) * 0.42]}
-                  c="#2A2D36" metal={0.6} rough={0.45} />
-              ))}
-              <B p={[0, 1.62, 0]} s={[0.42, 0.30, 0.16]} r={[0.25, -0.5, 0]} c="#232833" metal={0.5} rough={0.45} />
-              <B p={[-0.08, 1.60, 0.09]} s={[0.32, 0.21, 0.04]} r={[0.25, -0.5, 0]}
-                c="#FFE2B0" emissive="#FFAA44" ei={2.6} rough={0.3} />
-              <pointLight position={[-0.3, 1.7, 0.5]} intensity={18} distance={9} color="#FFC978" />
-            </group>
-            <group position={[2.55, 0, -20.35]} rotation={[0, 0.4, 0]}>
-              <B p={[0, 0.24, 0]} s={[0.78, 0.48, 0.5]} c="#C62F2F" rough={0.6} />
-              <B p={[0, 0.52, 0]} s={[0.82, 0.10, 0.54]} c="#8E1F1F" rough={0.6} />
-              <B p={[0, 0.64, 0]} s={[0.42, 0.07, 0.09]} c="#2A2D36" metal={0.6} rough={0.4} />
-            </group>
-          </group>
-        )}
+type TransType = "frost" | "pulse" | "dipblue" | "lantern" | "snow" | "iris";
+const TRANSITIONS: { at: number; type: TransType }[] = [
+  { at: 4.20, type: "frost" },
+  { at: 7.16, type: "pulse" },
+  { at: 9.96, type: "dipblue" },
+  { at: 12.96, type: "lantern" },
+  { at: 16.82, type: "snow" },
+  { at: 20.26, type: "iris" },
+];
+const TRANS_DUR = 0.62; // mengangkangi batas: mulai at-0.27, selesai at+0.35
 
-        {/* ===== S15 jejak virus + kaca pembesar ===== */}
-        {t >= 20.26 && (
-          <group>
-            <IceBlock f={f} coffin={false} virus frostK={0.22} />
-            <Board p={[0.3, 0, -22.75]} rotY={0.03} w={3.1} h={1.35}
-              tex={boardTex("b2-virus", ["JEJAK VIRUS", "1918"], 148)} postH={2.55} />
-            <Magnifier
-              p={[0.3 + Math.sin((t - 20.26) * 1.55) * 0.85,
-                1.62 + Math.sin((t - 20.26) * 2.3) * 0.20, -20.42]}
-              f={f} />
-          </group>
-        )}
+const smooth = (a: number, b: number, x: number) => easeInOutSoft(clamp01((x - a) / (b - a)));
 
-        <RigCam pos={cam} look={look} fov={fov} />
-      </Canvas45>
+export const Bagian2: React.FC = () => {
+  const f = useCurrentFrame();
+  const t = f / FPS;
+  const tr = TRANSITIONS.find((x) => t >= x.at - 0.27 && t < x.at - 0.27 + TRANS_DUR);
+  const k = tr ? clamp01((t - (tr.at - 0.27)) / TRANS_DUR) : 0;
+  const bell = Math.sin(k * Math.PI);
+
+  let overlay: React.CSSProperties | null = null;
+  let inStyle: React.CSSProperties = {};
+  let outStyle: React.CSSProperties = {};
+  if (tr) {
+    switch (tr.type) {
+      case "frost":
+        inStyle = { opacity: smooth(0, 1, k), filter: `blur(${(1 - k) * 16}px)`, transform: `scale(${1.045 - k * 0.045})` };
+        outStyle = { filter: `blur(${k * 10}px)`, transform: `scale(${1 + k * 0.03})` };
+        overlay = { background: "radial-gradient(ellipse 90% 70% at 50% 45%, rgba(230,246,255,0.85), rgba(160,205,240,0.35) 60%, rgba(120,180,230,0) 100%)", opacity: bell * 0.5 };
+        break;
+      case "pulse":
+        overlay = { background: "radial-gradient(ellipse 80% 60% at 50% 48%, rgba(255,240,205,0.8), rgba(255,220,170,0) 70%)", opacity: bell * 0.28 };
+        break;
+      case "dipblue":
+        inStyle = { opacity: smooth(0.32, 1, k) };
+        overlay = { background: "linear-gradient(180deg, #0A1834, #12264A)", opacity: bell * 0.94 };
+        break;
+      case "lantern":
+        inStyle = { clipPath: `circle(${k * 135}% at 50% 60%)` };
+        overlay = { background: "radial-gradient(circle at 50% 60%, rgba(255,190,100,0.85), rgba(255,160,70,0) 55%)", opacity: bell * 0.42 };
+        break;
+      case "snow":
+        inStyle = { clipPath: `inset(0 ${(1 - k) * 100}% 0 0)` };
+        overlay = { background: `linear-gradient(100deg, rgba(255,255,255,0) ${k * 100 - 22}%, rgba(245,250,255,0.95) ${k * 100}%, rgba(255,255,255,0) ${k * 100 + 22}%)`, opacity: 0.55 };
+        break;
+      case "iris":
+        inStyle = { clipPath: `circle(${k * 135}% at 50% 46%)`, filter: `blur(${(1 - k) * 8}px)` };
+        overlay = { background: "radial-gradient(circle at 50% 46%, rgba(120,255,190,0.7), rgba(60,220,150,0) 55%)", opacity: bell * 0.38 };
+        break;
+    }
+  }
+  const doubleRender = tr && tr.type !== "pulse";
+  // fade masuk lembut dari Bagian 1 + fade keluar menuju Bagian 3
+  const edgeFade = t < 0.5 ? (1 - t / 0.5) * 0.5 : t > 22.72 ? ((t - 22.72) / 0.45) * 0.45 : 0;
+
+  return (
+    <PhotoLoader>
+      {doubleRender && tr ? (
+        <>
+          <AbsoluteFill style={outStyle}><SceneAt t={tr.at - 0.02} /></AbsoluteFill>
+          <AbsoluteFill style={inStyle}><SceneAt t={Math.max(t, tr.at + 0.01)} /></AbsoluteFill>
+        </>
+      ) : (
+        <SceneAt t={t} />
+      )}
+      {overlay && <AbsoluteFill style={{ pointerEvents: "none", ...overlay }} />}
+      {edgeFade > 0 && (
+        <AbsoluteFill style={{ pointerEvents: "none", background: "#0E1E3E", opacity: edgeFade }} />
+      )}
       <CineGrade />
     </PhotoLoader>
   );
