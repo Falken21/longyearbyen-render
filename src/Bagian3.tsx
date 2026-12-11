@@ -1,6 +1,7 @@
 import React from "react";
 import * as THREE from "three";
-import { useCurrentFrame } from "remotion";
+import { AbsoluteFill, useCurrentFrame } from "remotion";
+import { GEN_PX_W, GEN_PX_H, GEN_RGB_B64 } from "./GenPixels";
 import { Canvas45, CineGrade } from "./shell";
 import { RigCam, ctex, clamp01, lerp, lerpV, easeInOutSoft, lcg, type V3 } from "./rig";
 import { PhotoLoader } from "./phototex";
@@ -12,31 +13,42 @@ const FPS = 30;
 /* TANPA subtitle narasi (keputusan Falken): teks hanya dalam-dunia
    (papan WASPADA, papan RUMAH SAKIT, label panel 2D, balon pikir).
    Semua gerak deterministik fungsi frame; jalur tokoh selalu di
-   lajur jalan / celah kosong, tidak menabrak properti. */
+   lajur jalan / celah kosong, tidak menabrak properti.
+
+   BAHASA KAMERA REVISI (disetujui Falken di Bagian 2, 11 Des 11:22):
+   kamera SANTAI — satu bidikan per kalimat, gerakan sangat pelan
+   satu arah, TANPA orbit berputar/zoom-sambar/ganti arah mendadak.
+   Bidikan penjelasan (S16/S19/S20/S21/S23) praktis DIAM terfokus
+   lebar; yang bergerak animasi dunianya, label/papan terbaca utuh,
+   tokoh tidak menutupi elemen penjelasan. Drone penutup S24 mundur
+   pelan satu arah teratur. Perpindahan antar-segmen ditangani
+   TRANSISI dissolve bervariatif ±0,62 dtk (lihat TRANSITIONS). */
 
 type Shot = {
   a: number; b: number;
   camA: V3; camB: V3; lookA: V3; lookB: V3; fovA: number; fovB: number;
 };
 const SHOTS: Shot[] = [
-  // S16 virus meredup/pecah + papan WASPADA dipasang, bidikan lebar jalan
-  { a: 0, b: 3.10, camA: [5.2, 3.8, -0.8], camB: [3.6, 2.9, -3.4], lookA: [0.1, 1.5, -8.8], lookB: [0.35, 1.45, -9.2], fovA: 54, fovB: 50 },
-  // S17 gerbang kuburan ditutup + rantai/gembok membeku
-  { a: 3.10, b: 6.06, camA: [2.4, 3.6, -16.8], camB: [-0.4, 2.9, -19.6], lookA: [-4.3, 1.1, -27.6], lookB: [-4.7, 1.05, -27.4], fovA: 54, fovB: 50 },
-  // S18 tokoh menatap kamera, balon "Terus gimana?", angin salju
-  { a: 6.06, b: 8.46, camA: [2.2, 2.7, -8.4], camB: [1.15, 2.25, -9.9], lookA: [-0.3, 1.6, -15.2], lookB: [-0.35, 1.55, -15.2], fovA: 52, fovB: 48 },
-  // S19 panel 2D rute jenazah (kamera dunia hanya drift lambat di balik panel)
-  { a: 8.46, b: 11.68, camA: [4.5, 5.5, -6], camB: [2.5, 6.5, -12], lookA: [0, 1, -18], lookB: [-1, 1, -24], fovA: 54, fovB: 52 },
-  // S20 panel 2D pesawat ambulans ke Tromsø
-  { a: 11.68, b: 14.08, camA: [2.5, 6.5, -12], camB: [0.5, 5.0, -8], lookA: [-1, 1, -24], lookB: [1.5, 1.2, -16], fovA: 52, fovB: 52 },
-  // S21 rumah sakit mungil dibangun, kamera orbit menyeberangi jalan
-  { a: 14.08, b: 17.00, camA: [-3.2, 4.0, -8.6], camB: [-3.6, 3.1, -20.2], lookA: [4.6, 1.5, -15.6], lookB: [4.9, 1.4, -16.4], fovA: 54, fovB: 52 },
-  // S22 ibu hamil berkoper menuju pesawat 3D di fjord, melambai
-  { a: 17.00, b: 19.58, camA: [4.4, 3.4, -7.8], camB: [1.8, 3.8, -11.2], lookA: [-3.2, 1.2, -16.6], lookB: [-4.6, 1.2, -18.2], fovA: 54, fovB: 52 },
-  // S23 ranjang bayi kosong + mobile berputar pelan
-  { a: 19.58, b: 21.62, camA: [2.4, 3.2, -6.8], camB: [0.4, 2.7, -17.4], lookA: [-3.5, 1.15, -12.8], lookB: [-3.7, 1.1, -12.8], fovA: 52, fovB: 50 },
-  // S24 kuburan sunyi, bunga beku, drone mundur melebar
-  { a: 21.62, b: 23.60, camA: [0.2, 2.7, -19.2], camB: [8.2, 11.5, -4.5], lookA: [-4.7, 1.0, -27.6], lookB: [-3.2, 0.8, -25.5], fovA: 50, fovB: 56 },
+  // S16 PENJELASAN virus meredup/pecah + papan WASPADA: kamera diam
+  // lebar terfokus, animasi virus/papan yang bergerak
+  { a: 0, b: 3.10, camA: [0.2, 3.25, -6.4], camB: [0.2, 3.18, -6.78], lookA: [0.2, 1.85, -16.2], lookB: [0.2, 1.82, -16.2], fovA: 50, fovB: 50 },
+  // S17 gerbang kuburan ditutup berantai: push-in sangat pelan satu arah
+  { a: 3.10, b: 6.06, camA: [0.8, 3.7, -15.8], camB: [0.65, 3.63, -16.18], lookA: [-4.5, 1.05, -27.7], lookB: [-4.55, 1.03, -27.7], fovA: 54, fovB: 54 },
+  // S18 tokoh + balon "Terus gimana?": diam, angin salju yang bergerak
+  { a: 6.06, b: 8.46, camA: [0.1, 2.95, -8.1], camB: [0.1, 2.9, -8.45], lookA: [0.1, 1.78, -15.5], lookB: [0.1, 1.76, -15.5], fovA: 50, fovB: 50 },
+  // S19 panel 2D rute jenazah: penjelasan diam, garis rute tergambar progresif
+  { a: 8.46, b: 11.68, camA: [0.2, 3.2, -8], camB: [0.2, 3.2, -8], lookA: [0, 1.5, -18], lookB: [0, 1.5, -18], fovA: 50, fovB: 50 },
+  // S20 panel 2D pesawat ambulans ke Tromsø: diam, rute progresif
+  { a: 11.68, b: 14.08, camA: [0.2, 3.2, -8], camB: [0.2, 3.2, -8], lookA: [0, 1.5, -18], lookB: [0, 1.5, -18], fovA: 50, fovB: 50 },
+  // S21 PENJELASAN rumah sakit mungil dibangun: kamera diam lebar,
+  // bangunan/papan/ambulans yang bergerak, papan utuh terbaca
+  { a: 14.08, b: 17.00, camA: [-3.5, 4.6, -5.6], camB: [-3.37, 4.53, -5.97], lookA: [4.9, 1.9, -16.8], lookB: [4.9, 1.88, -16.8], fovA: 54, fovB: 54 },
+  // S22 ibu hamil berkoper ke pesawat berski: drift pelan satu arah
+  { a: 17.00, b: 19.58, camA: [3.3, 3.9, -13.8], camB: [3.16, 3.83, -13.45], lookA: [-3.9, 1.0, -8.6], lookB: [-4.0, 0.98, -8.6], fovA: 54, fovB: 54 },
+  // S23 PENJELASAN ranjang bayi kosong: diam terfokus, mobile berputar
+  { a: 19.58, b: 21.62, camA: [1.15, 2.7, -8.4], camB: [1.07, 2.65, -8.75], lookA: [-2.1, 1.3, -13.15], lookB: [-2.1, 1.28, -13.15], fovA: 52, fovB: 52 },
+  // S24 kuburan sunyi + bunga beku: drone mundur pelan satu arah teratur
+  { a: 21.62, b: 23.60, camA: [-0.9, 3.3, -18.2], camB: [1.6, 7.6, -11.2], lookA: [-4.8, 1.0, -27.6], lookB: [-4.0, 0.8, -26.6], fovA: 50, fovB: 54 },
 ];
 
 /* ---------- tekstur papan (gaya Bagian1) ---------- */
@@ -89,6 +101,28 @@ const bottleSignTex = () => ctex("b3-bottle", 512, 512, (g) => {
   g.strokeStyle = "#C62F2F"; g.lineWidth = 46;
   g.beginPath(); g.arc(256, 256, 212, 0, Math.PI * 2); g.stroke();
   g.lineWidth = 42; g.beginPath(); g.moveTo(106, 406); g.lineTo(406, 106); g.stroke();
+});
+
+
+/* plakat logo Gen asli tertanam di tiang papan WASPADA (properti set,
+   ukuran sopan, terbaca di bidikan S16/S18) */
+let _genCv3: HTMLCanvasElement | null = null;
+const genPlaqueTex3 = () => ctex("b3-gen-plaque", 512, 512, (g) => {
+  g.fillStyle = "#5E4630"; g.fillRect(0, 0, 512, 512);
+  for (let y = 0; y < 512; y += 86) {
+    g.fillStyle = y % 172 ? "#654E36" : "#543E28"; g.fillRect(0, y, 512, 82);
+    g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(0, y + 80, 512, 6);
+  }
+  g.strokeStyle = "#3E2C14"; g.lineWidth = 12; g.strokeRect(12, 12, 488, 488);
+  if (!_genCv3) {
+    const bin = atob(GEN_RGB_B64);
+    const px = new Uint8ClampedArray(bin.length);
+    for (let i = 0; i < bin.length; i++) px[i] = bin.charCodeAt(i);
+    _genCv3 = document.createElement("canvas");
+    _genCv3.width = GEN_PX_W; _genCv3.height = GEN_PX_H;
+    _genCv3.getContext("2d")!.putImageData(new ImageData(px, GEN_PX_W, GEN_PX_H), 0, 0);
+  }
+  g.drawImage(_genCv3, 76, 76, 360, 360);
 });
 
 const bubbleTex = () => ctex("b3-bubble", 768, 512, (g) => {
@@ -148,10 +182,10 @@ const angLerp = (a: number, b: number, k: number) => {
    S19: peti kecil sopan tergantung di bawah pesawat + label tujuan
    DARATAN NORWEGIA. S20: pesawat ambulans palang merah -> TROMSØ. */
 const RoutePanel: React.FC<{
-  t: number; t0: number; dur: number; dest: string[]; variant: "coffin" | "ambulance";
-}> = ({ t, t0, dur, dest, variant }) => {
+  t: number; t0: number; dur: number; dest: string[]; variant: "coffin" | "ambulance" | "mom"; chip?: string; opacity?: number;
+}> = ({ t, t0, dur, dest, variant, chip, opacity = 1 }) => {
   const k = easeInOutSoft(clamp01((t - t0 - 0.08) / (dur - 0.35)));
-  const x0 = 190, y0 = 1420, x1 = 540, y1 = 600, x2 = 890, y2 = 1420;
+  const x0 = 190, y0 = 1400, x1 = 540, y1 = 590, x2 = 872, y2 = 1388;
   const q = (a: number, b: number, c: number) =>
     (1 - k) * (1 - k) * a + 2 * (1 - k) * k * b + k * k * c;
   const px = q(x0, x1, x2), py = q(y0, y1, y2);
@@ -173,7 +207,7 @@ const RoutePanel: React.FC<{
   return (
     <svg viewBox="0 0 1080 1920" style={{
       position: "absolute", inset: 0, width: "100%", height: "100%",
-      fontFamily: "Arial, sans-serif",
+      fontFamily: "Arial, sans-serif", opacity,
     }}>
       <defs>
         <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
@@ -214,8 +248,47 @@ const RoutePanel: React.FC<{
         pathLength={100} strokeDasharray={`${k * 100} 100`} opacity="0.98" />
       <circle cx={x0} cy={y0} r="17" fill="#FFFFFF" stroke="#C62F2F" strokeWidth="8" />
       <circle cx={x2} cy={y2} r="17" fill="#FFFFFF" stroke="#C62F2F" strokeWidth="8" />
+      {k > 0.9 && (
+        <circle cx={x2} cy={y2} r={30 + Math.sin(t * 6) * 9} fill="none"
+          stroke="#FFD24A" strokeWidth="9" opacity={0.55 + Math.sin(t * 6) * 0.3} />
+      )}
+      {/* chip judul penjelasan + bilah progres rute (label progresif) */}
+      <rect x="215" y="118" width="650" height="92" rx="20" fill="#4E3A28" opacity="0.94" />
+      <text x="540" y="180" textAnchor="middle" fontSize="46" fontWeight="900" fill="#FFF3D8">
+        {chip ?? (variant === "coffin" ? "JALUR EVAKUASI" : "EVAKUASI MEDIS")}
+      </text>
+      <rect x="240" y="1762" width="600" height="30" rx="15" fill="rgba(22,50,79,.35)" />
+      <rect x="240" y="1762" width={600 * k} height="30" rx="15" fill="#FFD24A" />
+      {variant === "mom" && (
+        <g>
+          {/* rumah sakit besar di daratan tujuan */}
+          <rect x="742" y="1172" width="272" height="308" fill="#F7FAFD" stroke="#B9C9DA" strokeWidth="6" />
+          <polygon points="726,1176 878,1086 1030,1176" fill="#8A3B2E" />
+          <rect x="742" y="1436" width="272" height="44" fill="#C62F2F" />
+          <g fill="#C62F2F">
+            <rect x="862" y="1206" width="32" height="96" />
+            <rect x="830" y="1238" width="96" height="32" />
+          </g>
+          {[772, 946].map((x) => [1226, 1336].map((y) => (
+            <rect key={`${x}-${y}`} x={x} y={y} width="42" height="52" fill="#FFE2B0" stroke="#B9C9DA" strokeWidth="4" />
+          )))}
+          <rect x="846" y="1352" width="64" height="128" fill="#33507E" />
+          {/* ibu hamil berkoper tiba di depan RS */}
+          {k > 0.86 && (
+            <g opacity={Math.min(1, (k - 0.86) / 0.1)}>
+              <circle cx="758" cy="1338" r="27" fill="#FFF3E2" stroke="#1D2A4A" strokeWidth="5" />
+              <path d="M 731 1330 A 27 27 0 0 1 785 1330 L 785 1318 A 27 27 0 0 0 731 1318 Z" fill="#26221F" />
+              <path d="M 758 1365 L 758 1432" stroke="#0E7C86" strokeWidth="30" strokeLinecap="round" />
+              <ellipse cx="776" cy="1406" rx="24" ry="29" fill="#12939E" />
+              <path d="M 758 1432 L 738 1492 M 758 1432 L 778 1492" stroke="#26304A" strokeWidth="15" strokeLinecap="round" />
+              <rect x="690" y="1418" width="42" height="62" rx="8" fill="#C94F6D" />
+              <rect x="702" y="1396" width="18" height="24" fill="none" stroke="#4E3A28" strokeWidth="6" />
+            </g>
+          )}
+        </g>
+      )}
       {/* pesawat 2D sederhana */}
-      <g transform={`translate(${px} ${py + bob}) rotate(${ang})`}>
+      <g transform={`translate(${px} ${py + bob}) rotate(${ang})`} opacity={k > 0.92 ? Math.max(0.22, 1 - (k - 0.92) * 9) : 1}>
         <polygon points="-150,-8 -196,-72 -128,-70 -92,-16" fill="#00205B" />
         <polygon points="-148,14 -198,58 -128,62 -92,22" fill="#C62F2F" />
         <path d="M -160,0 Q -150,-42 -40,-46 L 110,-46 Q 196,-42 214,-12 Q 220,0 196,14 Q 150,40 60,42 L -90,42 Q -152,38 -160,0 Z"
@@ -226,7 +299,7 @@ const RoutePanel: React.FC<{
         ))}
         <ellipse cx="172" cy="-20" rx="26" ry="13" fill="#16324F" transform="rotate(-14 172 -20)" />
         <polygon points="-10,34 62,34 112,112 44,116" fill="#D9532B" stroke="rgba(20,40,70,.45)" strokeWidth="4" />
-        {variant === "ambulance" && (
+        {(variant === "ambulance" || variant === "mom") && (
           <g fill="#C62F2F">
             <rect x="-118" y="-34" width="17" height="52" />
             <rect x="-135" y="-17" width="52" height="17" />
@@ -271,7 +344,7 @@ const Board: React.FC<{ p: V3; rotY?: number; w: number; h: number; tex: THREE.T
 const VirusCloud: React.FC<{ t: number; f: number }> = ({ t, f }) => {
   const rnd = lcg(16016);
   const balls = Array.from({ length: 7 }).map(() => ({
-    p: [(rnd() - 0.5) * 2.6, 2.15 + rnd() * 1.15, -8.7 + (rnd() - 0.5) * 1.6] as V3,
+    p: [(rnd() - 0.5) * 2.6, 2.15 + rnd() * 1.15, -15.0 + (rnd() - 0.5) * 1.6] as V3,
     r: 0.20 + rnd() * 0.17, ph: rnd() * 9,
   }));
   const dim = clamp01((t - 1.15) / 1.5);          // meredup
@@ -323,7 +396,7 @@ const VirusCloud: React.FC<{ t: number; f: number }> = ({ t, f }) => {
             flatShading transparent opacity={0.95 * (1 - clamp01((t - 2.55) / 0.5))} />
         </mesh>
       ))}
-      <pointLight position={[0, 2.7, -8.7]} intensity={16 * (1 - dim)} distance={8} color="#C98AE8" />
+      <pointLight position={[0, 2.7, -15.0]} intensity={16 * (1 - dim)} distance={8} color="#C98AE8" />
     </group>
   );
 };
@@ -389,68 +462,81 @@ const CemeteryGate: React.FC<{ closeK: number; frostK: number }> = ({ closeK, fr
   );
 };
 
-/* S21: rumah sakit mungil dibangun bertahap dalam dunia */
+/* S21: RUMAH SAKIT BESAR tersendiri (catatan Falken 11 Des 11:26:
+   "bangunan sendiri yg besar seperti rumah sakit sungguhan") —
+   dua lantai, papan RUMAH SAKIT utuh terbaca, jendela menyala
+   berderet, palang merah besar, kanopi UGD, ambulans salju di depan.
+   Dibangun bertahap dalam dunia; kamera diam terfokus. */
 const Hospital: React.FC<{ t: number }> = ({ t }) => {
   const seg = (a: number, b: number) => easeInOutSoft(clamp01((t - a) / (b - a)));
   const baseK = seg(14.15, 14.55);
-  const wallK = seg(14.45, 15.25);
-  const roofK = seg(15.15, 15.75);
-  const signK = seg(15.65, 16.05);
-  const glowK = seg(15.85, 16.35);
-  const ambK = seg(15.75, 16.75);
+  const wallK = seg(14.45, 15.35);
+  const roofK = seg(15.25, 15.85);
+  const signK = seg(15.7, 16.1);
+  const glowK = seg(15.85, 16.4);
+  const ambK = seg(15.75, 16.8);
   return (
     <group>
-      <group position={[6.3, 0, -16.2]} rotation={[0, -Math.PI / 2 + 0.30, 0]}>
-        {/* fondasi tiang + lantai */}
+      <group position={[7.5, 0, -16.1]} rotation={[0, -Math.PI / 2 + 0.52, 0]}>
+        {/* fondasi tiang + lantai lebar */}
         <group scale={[1, Math.max(0.001, baseK), 1]}>
-          {[-1.3, -0.45, 0.45, 1.3].map((x) => [-1.0, 1.0].map((z) => (
-            <Cyl key={`${x}-${z}`} p={[x, 0.30, z]} rt={0.08} rb={0.09} h={0.6} c="#4E3A28" rough={1} />
+          {[-2.3, -1.15, 0, 1.15, 2.3].map((x) => [-1.5, 1.5].map((z) => (
+            <Cyl key={`${x}-${z}`} p={[x, 0.30, z]} rt={0.09} rb={0.10} h={0.6} c="#4E3A28" rough={1} />
           )))}
-          <B p={[0, 0.66, 0]} s={[3.1, 0.14, 2.6]} c="#8A6A46" rough={1} />
+          <B p={[0, 0.66, 0]} s={[5.5, 0.14, 3.8]} c="#8A6A46" rough={1} />
         </group>
-        {/* dinding putih tumbuh */}
+        {/* badan dua lantai tumbuh */}
         <group position={[0, 0.73, 0]} scale={[1, Math.max(0.001, wallK), 1]}>
-          <B p={[0, 0.85, 0]} s={[3.0, 1.7, 2.5]} c="#EDF2F7" rough={0.85} />
-          <B p={[0, 0.18, 0]} s={[3.04, 0.36, 2.54]} c="#C62F2F" rough={0.8} />
-          {/* pintu + jendela hangat di muka depan (+z lokal) */}
-          <B p={[0, 0.62, 1.27]} s={[0.62, 1.24, 0.06]} c="#33507E" rough={0.7} />
-          {[-1.0, 1.0].map((x) => (
-            <B key={x} p={[x, 1.05, 1.27]} s={[0.72, 0.72, 0.06]}
-              c="#FFE2B0" rough={0.3} emissive="#FFB35C" ei={1.5 * glowK} />
+          <B p={[0, 1.6, 0]} s={[5.3, 3.2, 3.6]} c="#EDF2F7" rough={0.85} />
+          <B p={[0, 0.22, 0]} s={[5.36, 0.44, 3.66]} c="#C62F2F" rough={0.8} />
+          <B p={[0, 1.62, 0]} s={[5.36, 0.14, 3.66]} c="#B9C9DA" rough={0.8} />
+          {/* pintu masuk + kanopi UGD di muka depan (+z lokal) */}
+          <B p={[0, 0.78, 1.82]} s={[1.0, 1.56, 0.07]} c="#33507E" rough={0.6} />
+          <B p={[-0.26, 0.86, 1.87]} s={[0.34, 1.1, 0.04]} c="#FFE2B0" emissive="#FFB35C" ei={1.6 * glowK} rough={0.3} />
+          <B p={[0.26, 0.86, 1.87]} s={[0.34, 1.1, 0.04]} c="#FFE2B0" emissive="#FFB35C" ei={1.6 * glowK} rough={0.3} />
+          <B p={[0, 1.78, 2.12]} s={[2.2, 0.12, 0.85]} c="#C62F2F" rough={0.7} />
+          {[-0.95, 0.95].map((x) => (
+            <Cyl key={x} p={[x, 0.88, 2.42]} rt={0.05} rb={0.05} h={1.76} c="#8A93A0" metal={0.5} rough={0.45} />
           ))}
-          {/* palang merah besar di dinding */}
-          <B p={[0, 1.48, 1.28]} s={[0.17, 0.52, 0.05]} c="#C62F2F" rough={0.6} />
-          <B p={[0, 1.48, 1.28]} s={[0.52, 0.17, 0.05]} c="#C62F2F" rough={0.6} />
+          {/* jendela menyala berderet dua lantai */}
+          {[-2.05, -1.25, 1.25, 2.05].map((x) => (
+            <B key={`a${x}`} p={[x, 0.95, 1.82]} s={[0.58, 0.78, 0.06]}
+              c="#FFE2B0" rough={0.3} emissive="#FFB35C" ei={1.7 * glowK} />
+          ))}
+          {[-2.05, -1.25, -0.42, 0.42, 1.25, 2.05].map((x) => (
+            <B key={`b${x}`} p={[x, 2.42, 1.82]} s={[0.58, 0.78, 0.06]}
+              c="#FFE2B0" rough={0.3} emissive="#FFB35C" ei={1.7 * glowK} />
+          ))}
+          {/* palang merah BESAR di fasad atas */}
+          <B p={[0, 3.02, 1.84]} s={[0.30, 0.92, 0.06]} c="#C62F2F" rough={0.55} emissive="#E03A3A" ei={0.55 * glowK} />
+          <B p={[0, 3.02, 1.84]} s={[0.92, 0.30, 0.06]} c="#C62F2F" rough={0.55} emissive="#E03A3A" ei={0.55 * glowK} />
         </group>
-        {/* atap turun + salju */}
-        <group position={[0, lerp(4.6, 2.43, roofK), 0]}>
-          <mesh rotation={[0, 0, 0]} castShadow>
-            <boxGeometry args={[3.35, 0.16, 1.62]} />
+        {/* atap besar turun + salju */}
+        <group position={[0, lerp(6.4, 3.98, roofK), 0]}>
+          <mesh position={[0, 0.34, -1.02]} rotation={[0.55, 0, 0]} castShadow>
+            <boxGeometry args={[5.85, 0.15, 2.15]} />
             <meshStandardMaterial color="#8A3B2E" roughness={0.85} />
           </mesh>
-          <mesh position={[0, 0.30, -0.72]} rotation={[0.62, 0, 0]} castShadow>
-            <boxGeometry args={[3.35, 0.13, 1.62]} />
-            <meshStandardMaterial color="#9A4636" roughness={0.85} />
+          <mesh position={[0, 0.34, 1.02]} rotation={[-0.55, 0, 0]} castShadow>
+            <boxGeometry args={[5.85, 0.15, 2.15]} />
+            <meshStandardMaterial color="#8A4034" roughness={0.85} />
           </mesh>
-          <mesh position={[0, 0.30, 0.72]} rotation={[-0.62, 0, 0]} castShadow>
-            <boxGeometry args={[3.35, 0.13, 1.62]} />
-            <meshStandardMaterial color="#9A4636" roughness={0.85} />
-          </mesh>
-          <B p={[0, 0.62, 0]} s={[3.4, 0.10, 0.34]} c="#F2F7FC" rough={1} />
+          <B p={[0, 0.72, 0]} s={[5.9, 0.11, 0.4]} c="#F2F7FC" rough={1} />
+          <Cyl p={[1.9, 0.75, -0.5]} rt={0.16} rb={0.18} h={0.8} c="#6E5133" rough={1} />
         </group>
         {glowK > 0.05 && (
-          <pointLight position={[0, 1.7, 2.1]} intensity={13 * glowK} distance={9} color="#FFC98A" />
+          <pointLight position={[0, 2.0, 3.2]} intensity={20 * glowK} distance={12} color="#FFC98A" />
         )}
       </group>
-      {/* papan RUMAH SAKIT di tepi jalan */}
+      {/* papan RUMAH SAKIT besar di tepi jalan, utuh terbaca */}
       {signK > 0.01 && (
-        <group position={[3.55, lerp(-1.6, 0, signK), -14.35]} rotation={[0, -0.28, 0]}>
-          <Board p={[0, 0, 0]} w={1.85} h={0.72} tex={hospitalTex()} postH={0.95} />
+        <group position={[2.35, lerp(-1.9, 0, signK), -15.2]} rotation={[0, -0.34, 0]}>
+          <Board p={[0, 0, 0]} w={2.45} h={0.96} tex={hospitalTex()} postH={1.05} />
         </group>
       )}
-      {/* ambulans salju sederhana meluncur masuk */}
+      {/* ambulans salju besar meluncur masuk ke depan RS */}
       {ambK > 0.01 && (
-        <group position={[4.65, 0, lerp(-20.8, -18.75, ambK)]} rotation={[0, Math.PI, 0]}>
+        <group position={[4.55, 0, lerp(-17.5, -13.9, ambK)]} rotation={[0, Math.PI - 0.4, 0]} scale={1.28}>
           <B p={[0, 0.62, 0]} s={[1.05, 0.78, 2.15]} c="#F7FAFD" rough={0.5} />
           <B p={[0, 0.42, 1.18]} s={[0.98, 0.5, 0.55]} c="#E8F0F8" rough={0.5} />
           <B p={[0, 0.66, 1.42]} s={[0.82, 0.34, 0.06]} c="#16324F" rough={0.25} />
@@ -475,7 +561,7 @@ const Hospital: React.FC<{ t: number }> = ({ t }) => {
 
 /* S22: pesawat 3D sederhana terparkir di fjord membeku */
 const ParkedPlane: React.FC = () => (
-  <group position={[-10.6, 0.62, -20.5]} rotation={[0, 0.85, 0]}>
+  <group position={[-5.0, 0.62, -7.8]} rotation={[0, 0.62, 0]} scale={0.92}>
     <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
       <capsuleGeometry args={[0.55, 3.4, 6, 16]} />
       <meshStandardMaterial color="#EDF2F7" roughness={0.35} metalness={0.25} />
@@ -506,31 +592,99 @@ const ParkedPlane: React.FC = () => (
   </group>
 );
 
-/* S23: set ranjang bayi kosong di teras terbuka */
+/* S23: ruang bayi DI DALAM rumah (catatan Falken 11 Des 11:26) —
+   bidikan interior: dinding ruangan hangat, jendela berembun dengan
+   salju/bulan di luar, ranjang bayi kosong, mobile, kursi goyang,
+   lampu meja, karpet, rak selimut. Kamera diam di dalam ruangan. */
+const frostWindowTex = () => ctex("b3-frost-window", 512, 640, (g) => {
+  const gr = g.createLinearGradient(0, 0, 0, 640);
+  gr.addColorStop(0, "#0E2247"); gr.addColorStop(0.6, "#274E7E"); gr.addColorStop(1, "#5E7CA6");
+  g.fillStyle = gr; g.fillRect(0, 0, 512, 640);
+  g.fillStyle = "#F4F8FF"; g.beginPath(); g.arc(392, 118, 44, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "rgba(210,226,248,.85)"; g.beginPath(); g.arc(374, 104, 38, 0, Math.PI * 2); g.fill();
+  const rnd = lcg(2311);
+  g.fillStyle = "#FFFFFF";
+  for (let i = 0; i < 160; i++) {
+    g.globalAlpha = 0.35 + rnd() * 0.65;
+    g.beginPath(); g.arc(rnd() * 512, rnd() * 640, 1.5 + rnd() * 3.4, 0, Math.PI * 2); g.fill();
+  }
+  g.globalAlpha = 1;
+  g.fillStyle = "#EDF5FD";
+  g.beginPath(); g.moveTo(0, 640); g.lineTo(0, 540);
+  g.quadraticCurveTo(150, 492, 300, 538); g.quadraticCurveTo(420, 574, 512, 536);
+  g.lineTo(512, 640); g.closePath(); g.fill();
+  // embun beku merambat dari sudut-sudut jendela
+  for (const [cx, cy] of [[0, 0], [512, 0], [0, 640], [512, 640]] as const) {
+    const fg = g.createRadialGradient(cx, cy, 8, cx, cy, 205);
+    fg.addColorStop(0, "rgba(248,252,255,.62)"); fg.addColorStop(1, "rgba(248,252,255,0)");
+    g.fillStyle = fg; g.fillRect(0, 0, 512, 640);
+  }
+});
 const BabySet: React.FC<{ t: number; f: number }> = ({ t, f }) => {
   const sway = Math.sin(t * 1.5) * 0.035;
   const mobileA = t * 0.55;
   return (
-    <group position={[-4.05, 0, -12.8]} rotation={[0, 0.42, 0]}>
-      {/* dinding teras + jendela hangat di belakang */}
-      <B p={[0, 1.25, -1.05]} s={[2.7, 2.5, 0.16]} c="#3E7CB1" rough={0.9} />
-      <B p={[-0.62, 1.55, -0.95]} s={[0.95, 1.05, 0.07]} c="#FFE2B0" rough={0.3}
-        emissive="#FFB35C" ei={1.35} />
-      <B p={[-0.62, 1.55, -0.90]} s={[0.07, 1.05, 0.05]} c="#4E3A28" rough={1} />
-      <B p={[-0.62, 1.55, -0.90]} s={[0.95, 0.07, 0.05]} c="#4E3A28" rough={1} />
-      <B p={[0, 2.62, -0.85]} s={[3.0, 0.14, 0.85]} c="#F2F7FC" rough={1} />
-      <pointLight position={[-0.6, 1.6, -0.2]} intensity={9} distance={7} color="#FFC98A" />
-      {/* lantai teras */}
-      <B p={[0, 0.10, 0]} s={[2.9, 0.20, 2.2]} c="#8A6A46" rough={1} />
+    <group position={[-2.2, 0, -12.8]} rotation={[0, 0.42, 0]}>
+      {/* lantai kayu ruangan + karpet */}
+      <B p={[0, 0.06, 0.4]} s={[7.8, 0.12, 5.8]} c="#9A7448" rough={0.9} />
+      {[-2.1, -1.05, 0, 1.05, 2.1].map((x) => (
+        <B key={x} p={[x, 0.125, 0.4]} s={[0.05, 0.012, 4.6]} c="#7A5A34" rough={1} />
+      ))}
+      <mesh position={[0.25, 0.135, 0.55]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <circleGeometry args={[1.35, 36]} />
+        <meshStandardMaterial color="#C94F6D" roughness={1} />
+      </mesh>
+      <mesh position={[0.25, 0.14, 0.55]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[1.02, 36]} />
+        <meshStandardMaterial color="#E8B7C8" roughness={1} />
+      </mesh>
+      {/* dinding belakang + dinding kiri ruangan */}
+      <B p={[0, 1.95, -1.72]} s={[7.8, 3.9, 0.16]} c="#E9DCC4" rough={0.95} />
+      <B p={[0, 0.42, -1.62]} s={[7.8, 0.84, 0.05]} c="#B98A5E" rough={0.9} />
+      <B p={[-3.55, 1.95, 0.4]} s={[0.16, 3.9, 5.8]} c="#DFD0B2" rough={0.95} />
+      <B p={[0, 3.82, -0.2]} s={[7.8, 0.16, 3.6]} c="#F2EAD8" rough={1} />
+      {/* jendela berembun: salju + bulan di luar, hangat di dalam */}
+      <group position={[-1.35, 2.05, -1.62]}>
+        <mesh>
+          <planeGeometry args={[1.5, 1.9]} />
+          <meshBasicMaterial map={frostWindowTex()} />
+        </mesh>
+        <B p={[0, 1.0, 0.03]} s={[1.66, 0.12, 0.08]} c="#6E5133" rough={0.9} />
+        <B p={[0, -1.0, 0.05]} s={[1.78, 0.12, 0.22]} c="#8A6A46" rough={0.9} />
+        {[-0.81, 0.81].map((x) => (
+          <B key={x} p={[x, 0, 0.03]} s={[0.12, 2.06, 0.08]} c="#6E5133" rough={0.9} />
+        ))}
+        <B p={[0, 0, 0.03]} s={[0.07, 1.9, 0.05]} c="#6E5133" rough={0.9} />
+        <B p={[0, 0, 0.03]} s={[1.5, 0.07, 0.05]} c="#6E5133" rough={0.9} />
+        {/* tirai */}
+        {[-0.98, 0.98].map((x) => (
+          <B key={x} p={[x, 0.12, 0.10]} s={[0.34, 2.25, 0.07]} c="#C94F6D" rough={1} />
+        ))}
+        <Cyl p={[0, 1.22, 0.10]} rt={0.03} rb={0.03} h={2.5} r={[0, 0, Math.PI / 2]} c="#8A6A46" rough={0.8} />
+      </group>
+      {/* lukisan + jam dinding */}
+      <group position={[1.55, 2.55, -1.62]}>
+        <B p={[0, 0, 0]} s={[0.95, 0.72, 0.06]} c="#6E5133" rough={0.9} />
+        <B p={[0, 0, 0.04]} s={[0.80, 0.57, 0.03]} c="#BFD9F2" rough={0.8} />
+        <Sph p={[-0.18, 0.12, 0.07]} r={0.11} sc={[1, 1, 0.35]} c="#FFD24A" rough={0.7} />
+        <Sph p={[0.16, -0.12, 0.07]} r={0.16} sc={[1.5, 0.62, 0.35]} c="#4E9B6A" rough={0.9} />
+      </group>
+      <group position={[2.42, 2.72, -1.62]}>
+        <mesh rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.30, 0.30, 0.06, 28]} />
+          <meshStandardMaterial color="#F7FAFD" roughness={0.7} />
+        </mesh>
+        <B p={[0, 0.09, 0.05]} s={[0.045, 0.20, 0.02]} c="#26304A" rough={0.7} />
+        <B p={[0.07, -0.02, 0.05]} s={[0.16, 0.04, 0.02]} c="#26304A" rough={0.7} />
+      </group>
       {/* ranjang bayi kosong bergoyang sangat pelan */}
-      <group position={[0.25, 0.20, 0.15]} rotation={[0, 0, sway]}>
+      <group position={[0.25, 0.14, 0.15]} rotation={[0, 0, sway]}>
         {[-0.62, 0.62].map((x) => [-0.34, 0.34].map((z) => (
           <Cyl key={`${x}-${z}`} p={[x, 0.34, z]} rt={0.04} rb={0.05} h={0.68} c="#E8D9B8" rough={0.8} />
         )))}
         <B p={[0, 0.46, 0]} s={[1.34, 0.13, 0.78]} c="#F7FAFD" rough={0.95} />
         <B p={[-0.28, 0.56, 0]} s={[0.72, 0.09, 0.66]} c="#BFD9F2" rough={1} />
         <B p={[0.42, 0.57, 0]} s={[0.42, 0.10, 0.58]} c="#FFFFFF" rough={1} />
-        {/* jeruji keliling */}
         {Array.from({ length: 9 }).map((_, i) => {
           const x = -0.60 + i * 0.15;
           return (
@@ -548,7 +702,7 @@ const BabySet: React.FC<{ t: number; f: number }> = ({ t, f }) => {
         ))}
       </group>
       {/* mobile berputar pelan di atas ranjang kosong */}
-      <group position={[0.25, 0.20, 0.15]}>
+      <group position={[0.25, 0.14, 0.15]}>
         <Cyl p={[-0.66, 1.15, 0]} rt={0.03} rb={0.03} h={1.5} c="#8A6A46" rough={1} />
         <B p={[-0.33, 1.88, 0]} s={[0.72, 0.05, 0.05]} c="#8A6A46" rough={1} />
         <group position={[0, 1.88, 0]} rotation={[0, mobileA, 0]}>
@@ -574,22 +728,58 @@ const BabySet: React.FC<{ t: number; f: number }> = ({ t, f }) => {
           <Sph p={[0, -0.05, 0]} r={0.05} c="#C94F6D" rough={0.6} />
         </group>
       </group>
-      {/* papan kecil botol susu dicoret */}
-      <group position={[1.28, 0, 0.85]} rotation={[0, -0.25, 0]}>
-        <Cyl p={[0, 0.5, -0.04]} rt={0.045} rb={0.06} h={1.0} c="#4E3A28" rough={1} />
-        <mesh position={[0, 1.32, 0]} castShadow>
-          <circleGeometry args={[0.40, 32]} />
+      {/* kursi goyang kosong + lampu meja hangat */}
+      <group position={[-1.85, 0.12, 0.55]} rotation={[0, 0.55, 0]}>
+        <B p={[0, 0.48, 0]} s={[0.72, 0.09, 0.68]} c="#8A6A46" rough={0.9} />
+        <B p={[0, 1.02, -0.34]} s={[0.72, 1.05, 0.09]} r={[-0.14, 0, 0]} c="#9A7448" rough={0.9} />
+        {[-0.30, 0.30].map((x) => (
+          <B key={x} p={[x, 0.22, 0]} s={[0.08, 0.48, 0.08]} c="#6E5133" rough={0.9} />
+        ))}
+        {[-0.32, 0.32].map((x) => (
+          <mesh key={x} position={[x, 0.05, 0]} rotation={[0, Math.PI / 2, 0]}>
+            <torusGeometry args={[0.52, 0.035, 8, 20, Math.PI]} />
+            <meshStandardMaterial color="#6E5133" roughness={0.9} />
+          </mesh>
+        ))}
+        <B p={[0, 0.58, -0.18]} s={[0.56, 0.42, 0.10]} c="#BFD9F2" rough={1} />
+      </group>
+      <group position={[1.85, 0.12, -0.55]}>
+        <B p={[0, 0.42, 0]} s={[0.72, 0.84, 0.55]} c="#8A6A46" rough={0.9} />
+        <B p={[0, 0.62, 0.29]} s={[0.56, 0.30, 0.03]} c="#A8845C" rough={0.9} />
+        <Sph p={[0, 0.62, 0.32]} r={0.04} c="#4E3A28" rough={0.8} />
+        <Cyl p={[0, 1.05, 0]} rt={0.035} rb={0.06} h={0.42} c="#4E3A28" rough={0.8} />
+        <mesh position={[0, 1.38, 0]}>
+          <coneGeometry args={[0.34, 0.42, 24, 1, true]} />
+          <meshStandardMaterial color="#FFE2B0" emissive="#FFB35C" emissiveIntensity={1.5}
+            roughness={0.8} side={THREE.DoubleSide} />
+        </mesh>
+        <pointLight position={[0, 1.45, 0.35]} intensity={16} distance={8} color="#FFC98A" />
+      </group>
+      {/* rak selimut + boneka di dinding kanan ruangan */}
+      <group position={[2.15, 0, 0.75]} rotation={[0, -0.5, 0]}>
+        {[-0.42, 0.42].map((x) => (
+          <B key={x} p={[x, 0.85, 0]} s={[0.08, 1.7, 0.42]} c="#8A6A46" rough={0.9} />
+        ))}
+        {[0.35, 0.92, 1.49].map((y) => (
+          <B key={y} p={[0, y, 0]} s={[0.92, 0.07, 0.46]} c="#9A7448" rough={0.9} />
+        ))}
+        <B p={[-0.2, 0.52, 0]} s={[0.44, 0.26, 0.36]} c="#BFD9F2" rough={1} />
+        <B p={[0.22, 0.52, 0]} s={[0.36, 0.26, 0.36]} c="#E8B7C8" rough={1} />
+        <B p={[0, 1.09, 0]} s={[0.62, 0.26, 0.36]} c="#F6E8D2" rough={1} />
+        <Sph p={[0, 1.72, 0]} r={0.20} c="#C9A06A" rough={1} />
+        <Sph p={[0, 1.98, 0]} r={0.15} c="#D9B47E" rough={1} />
+        {[-0.13, 0.13].map((x) => (
+          <Sph key={x} p={[x, 2.10, 0]} r={0.065} c="#C9A06A" rough={1} />
+        ))}
+      </group>
+      {/* papan kecil botol susu dicoret, tergantung di dinding */}
+      <group position={[0.72, 2.62, -1.60]}>
+        <mesh castShadow>
+          <circleGeometry args={[0.34, 32]} />
           <meshStandardMaterial map={bottleSignTex()} transparent roughness={0.75} side={THREE.DoubleSide} />
         </mesh>
-        <B p={[0, 1.76, 0]} s={[0.62, 0.08, 0.16]} c="#F2F7FC" rough={1} />
       </group>
-      {/* jejak salju segar + kilau */}
-      <Sph p={[-1.15, 0.02, 0.95]} r={0.5} sc={[1.3, 0.28, 0.9]} c="#F2F7FC" rough={1} />
-      <Sph p={[1.05, 0.02, -0.75]} r={0.42} sc={[1.2, 0.26, 0.9]} c="#F2F7FC" rough={1} />
-      {Array.from({ length: 8 }).map((_, i) => (
-        <Sph key={i} p={[-1.2 + ((i * 37) % 24) / 10, 0.24 + Math.sin(f * 0.2 + i * 1.7) * 0.02, 0.9 - (i % 3) * 0.7]}
-          r={0.022} c="#FFFFFF" rough={0.2} emissive="#DFF2FF" ei={0.9} />
-      ))}
+      <pointLight position={[0, 2.6, 1.2]} intensity={10} distance={9} color="#FFE0C4" />
     </group>
   );
 };
@@ -597,7 +787,7 @@ const BabySet: React.FC<{ t: number; f: number }> = ({ t, f }) => {
 /* S24: bunga beku di gerbang (koordinat lokal kuburan) */
 const FrozenFlower: React.FC<{ k: number }> = ({ k }) => (
   <group position={[-5.6, 0.45, -29.5]} scale={1.25} rotation={[0, 0.22, 0]}>
-    <group position={[0.66, 0, 2.38]} rotation={[0.10, 0, -0.14]} scale={Math.max(0.001, k)}>
+    <group position={[0.66, 0, 2.38]} rotation={[0.10, 0, -0.14]} scale={Math.max(0.001, k * 1.45)}>
       <Cyl p={[0, 0.30, 0]} rt={0.022} rb={0.03} h={0.60} c="#5E7A5A" rough={0.9} />
       <Sph p={[0.09, 0.34, 0]} r={0.07} sc={[1.5, 0.45, 0.8]} c="#6E8A66" rough={0.9} />
       {[0, 1, 2, 3, 4, 5].map((i) => {
@@ -616,44 +806,38 @@ const FrozenFlower: React.FC<{ k: number }> = ({ k }) => (
   </group>
 );
 
-/* ---------- komposisi ---------- */
-export const Bagian3: React.FC = () => {
-  const f = useCurrentFrame();
-  const t = f / FPS;
+/* ---------- komposisi ----------
+   SceneAt(t): satu adegan utuh pada waktu t (deterministik).
+   Bagian3: memilih adegan + TRANSISI dissolve bervariatif antar-
+   segmen (±0,62 dtk mengangkangi batas kalimat, dominan dissolve
+   lembut ala Mind Sebentar): frost (S16->S17), kabut salju
+   (S17->S18), celup langit panel (S18->S19), dissolve rute
+   (S19->S20), kabut salju (S20->S21), dissolve hangat (S21->S22),
+   lingkaran cahaya lentera (S22->S23), kabut salju (S23->S24). */
+const SceneAt: React.FC<{ t: number }> = ({ t }) => {
+  const f = Math.round(t * FPS);
   const shotIdx = Math.max(0, SHOTS.findIndex((s) => t < s.b));
   const shot = SHOTS[shotIdx] ?? SHOTS[SHOTS.length - 1];
   const raw = clamp01((t - shot.a) / (shot.b - shot.a));
   const e = easeInOutSoft(raw);
   const look = lerpV(shot.lookA, shot.lookB, e);
-  /* kamera orbit sinematik seperti Bagian1: busur ayun berbobot di
-     tengah bidikan, arah bergantian, titik awal/akhir tetap persis */
-  const baseCam = lerpV(shot.camA, shot.camB, e);
-  const arcAmp = shot.a >= 21.62 ? 0.05 : 0.10;
-  const arcDir = shotIdx % 2 === 0 ? 1 : -1;
-  const arc = arcDir * arcAmp * Math.sin(raw * Math.PI);
-  const off: V3 = [baseCam[0] - look[0], baseCam[1] - look[1], baseCam[2] - look[2]];
-  const cosA = Math.cos(arc), sinA = Math.sin(arc);
-  const cam: V3 = [
-    look[0] + off[0] * cosA + off[2] * sinA,
-    baseCam[1] + Math.sin(raw * Math.PI) * 0.35,
-    look[2] - off[0] * sinA + off[2] * cosA,
-  ];
+  const cam = lerpV(shot.camA, shot.camB, e); // santai: tanpa orbit/bob
   const fov = lerp(shot.fovA, shot.fovB, e);
   const seg = (a: number, b: number) => clamp01((t - a) / (b - a));
   const eSeg = (a: number, b: number) => easeInOutSoft(seg(a, b));
 
   /* tokoh utama per kalimat; lajur jalan bersih, hadap searah jalan */
-  let charPos: V3 = [-0.7, 0, -7.6];
+  let charPos: V3 = [-1.2, 0, -14.4];
   let charRot = 0.35, walk = 0, nod = 0;
   let pose: "idle" | "lantern" | "wave" | "rifle" = "idle";
   if (t < 3.10) {
     // S16 menatap virus/papan, lalu mengangguk (gerak badan kecil)
-    charPos = [-0.7, 0, -7.6];
+    charPos = [-1.2, 0, -14.4];
     charRot = angLerp(0.55, 0.30, seg(1.2, 1.9));
     nod = t > 1.85 ? Math.max(0, Math.sin((t - 1.85) * 5.4)) * 0.13 * (1 - seg(2.75, 3.10)) : 0;
   } else if (t < 6.06) {
     // S17 berdiri di jalan dekat gerbang, lentera, menyaksikan penutupan
-    const r = pathAt([[-1.1, -21.6], [-1.35, -23.4], [-2.15, -24.55]], eSeg(3.10, 4.15));
+    const r = pathAt([[-0.7, -20.8], [-0.85, -22.0], [-1.05, -22.9]], eSeg(3.10, 4.15));
     charPos = r.pos; walk = t < 4.15 ? 1 : 0; pose = "lantern";
     charRot = t < 4.15 ? r.heading : angLerp(r.heading, -2.05, seg(4.15, 4.65));
   } else if (t < 8.46) {
@@ -667,28 +851,28 @@ export const Bagian3: React.FC = () => {
     charPos = r.pos; charRot = r.heading; walk = 1;
   } else if (t < 17.00) {
     // S21 menyaksikan rumah sakit dibangun dari lajur timur
-    charPos = [0.95, 0, -14.6]; pose = "lantern";
+    charPos = [-0.85, 0, -11.7]; pose = "lantern";
     charRot = angLerp(3.14, 1.85, seg(14.08, 14.7));
   } else if (t < 19.58) {
     // S22 melambai melepas ibu hamil
-    charPos = [1.15, 0, -14.7];
+    charPos = [0.95, 0, -12.1];
     charRot = angLerp(1.85, -1.15, seg(17.0, 17.6));
     pose = t > 17.7 ? "wave" : "idle";
   } else if (t < 21.62) {
     // S23 menatap ranjang bayi kosong dari tepi jalan
-    charPos = [-1.35, 0, -12.35]; pose = "lantern";
-    charRot = angLerp(-0.6, -1.35, seg(19.58, 20.1));
+    charPos = [-0.55, 0.12, -12.5]; pose = "idle";
+    charRot = angLerp(-1.2, -1.95, seg(19.58, 20.1));
   } else {
     // S24 diam di dekat kuburan, membelakangi drone yang mundur
     charPos = [-2.5, 0, -24.3]; pose = "lantern"; charRot = -2.15;
   }
 
   /* ibu hamil S22: lajur bersih jalan -> celah salju -> pesawat */
-  const momK = eSeg(17.05, 18.95);
+  const momK = eSeg(17.05, 18.05);
   const mom = pathAt(
-    [[-0.7, -13.6], [-1.7, -15.2], [-3.4, -16.5], [-5.3, -17.7], [-6.6, -18.5]], momK);
-  const momWave = t >= 18.95;
-  const momRot = momWave ? angLerp(mom.heading, 0.85, seg(18.95, 19.25)) : mom.heading;
+    [[-0.7, -13.2], [-1.6, -12.2], [-2.4, -11.1], [-2.95, -9.9], [-3.3, -8.75]], momK);
+  const momWave = t >= 18.05;
+  const momRot = momWave ? angLerp(mom.heading, 0.85, seg(18.05, 18.3)) : mom.heading;
 
   const gateCloseK = t < 3.10 ? 0 : eSeg(3.55, 5.05) + (t > 5.05 && t < 5.45 ? Math.sin((t - 5.05) * 16) * 0.012 * (1 - seg(5.05, 5.45)) : 0);
   const gateFrostK = eSeg(5.0, 6.0);
@@ -696,9 +880,9 @@ export const Bagian3: React.FC = () => {
   const bubbleK = eSeg(6.45, 6.95) * (1 - seg(8.15, 8.46));
 
   return (
-    <PhotoLoader>
+    <>
       <Canvas45 camPos={cam} fov={fov} bg="#33507E" exposure={1.18} camFar={260}>
-        <World f={f} cemetery1918 />
+        <World f={f} cemetery1918={false} />
         {/* tokoh utama (anggukan = rotasi badan kecil) */}
         <group position={charPos} rotation={[0, charRot, 0]}>
           <group rotation={[nod, 0, 0]}>
@@ -709,12 +893,17 @@ export const Bagian3: React.FC = () => {
 
         {/* S16 virus + papan WASPADA dipasang (naik dari salju, mantap) */}
         {t < 3.35 && <VirusCloud t={t} f={f} />}
-        <group position={[2.55, lerp(-1.9, 0, boardK), -10.5]}
-          rotation={[Math.sin(boardK * Math.PI) * -0.06, -0.16, Math.sin(boardK * Math.PI * 2) * 0.03]}>
-          <Board p={[0, 0, 0]} w={1.95} h={1.22} tex={waspadaTex()} postH={1.0} />
+        <group position={[1.72, lerp(-1.9, 0, boardK), -16.9]}
+          rotation={[Math.sin(boardK * Math.PI) * -0.06, -0.14, Math.sin(boardK * Math.PI * 2) * 0.03]}>
+          <Board p={[0, 0, 0]} w={1.85} h={1.16} tex={waspadaTex()} postH={1.0} />
+          {/* plakat Gen tertanam di bawah papan, properti set */}
+          <mesh position={[-0.55, 0.52, 0.10]} castShadow>
+            <boxGeometry args={[0.68, 0.68, 0.07]} />
+            <meshStandardMaterial map={genPlaqueTex3()} roughness={0.85} />
+          </mesh>
         </group>
         {boardK > 0.55 && boardK < 1 && [0, 1, 2, 3].map((i) => (
-          <Sph key={i} p={[2.1 + i * 0.3, 0.10 + Math.sin(boardK * Math.PI) * 0.22, -10.15 + (i % 2) * 0.35]}
+          <Sph key={i} p={[1.3 + i * 0.3, 0.10 + Math.sin(boardK * Math.PI) * 0.22, -16.55 + (i % 2) * 0.35]}
             r={0.13} sc={[1.25, 0.6, 1]} c="#F2F7FC" rough={1} opacity={0.9} />
         ))}
 
@@ -771,7 +960,7 @@ export const Bagian3: React.FC = () => {
               pose={momWave ? "wave" : "idle"} walk={momWave ? 0 : 1}
               shirt="#0E7C86" face="calm" />
             {/* perut hamil: bola jaket teal di depan badan */}
-            <Sph p={[0, 1.02, 0.30]} r={0.30} sc={[0.94, 1.06, 0.88]}
+            <Sph p={[0, 1.02, 0.32]} r={0.34} sc={[0.98, 1.08, 0.92]}
               c="#12939E" rough={0.85} />
             <Sph p={[0, 1.02, 0.44]} r={0.20} sc={[0.9, 1.0, 0.7]}
               c="#17A8B5" rough={0.85} />
@@ -810,6 +999,88 @@ export const Bagian3: React.FC = () => {
       )}
       {t >= 11.68 && t < 14.08 && (
         <RoutePanel t={t} t0={11.68} dur={2.40} dest={["TROMSØ"]} variant="ambulance" />
+      )}
+      {/* S22 lanjutan: ibu naik pesawat -> rute 2D ke TROMSØ -> tiba
+          di rumah sakit besar daratan (tujuan terbaca jelas) */}
+      {t >= 18.25 && t < 19.58 && (
+        <RoutePanel t={t} t0={18.35} dur={1.23} dest={["TROMSØ"]} variant="mom"
+          chip="MELAHIRKAN DI TROMSØ" opacity={seg(18.25, 18.58)} />
+      )}
+    </>
+  );
+};
+
+type TransType = "frost" | "snow" | "sky" | "dissolve" | "warm" | "lantern";
+const TRANSITIONS: { at: number; type: TransType }[] = [
+  { at: 3.10, type: "frost" },
+  { at: 6.06, type: "snow" },
+  { at: 8.46, type: "sky" },
+  { at: 11.68, type: "dissolve" },
+  { at: 14.08, type: "snow" },
+  { at: 17.00, type: "warm" },
+  { at: 19.58, type: "lantern" },
+  { at: 21.62, type: "snow" },
+];
+const TRANS_DUR = 0.62; // mengangkangi batas: mulai at-0.27, selesai at+0.35
+const smooth = (a: number, b: number, x: number) => easeInOutSoft(clamp01((x - a) / (b - a)));
+
+export const Bagian3: React.FC = () => {
+  const f = useCurrentFrame();
+  const t = f / FPS;
+  const tr = TRANSITIONS.find((x) => t >= x.at - 0.27 && t < x.at - 0.27 + TRANS_DUR);
+  const k = tr ? clamp01((t - (tr.at - 0.27)) / TRANS_DUR) : 0;
+  const bell = Math.sin(k * Math.PI);
+
+  let overlay: React.CSSProperties | null = null;
+  let inStyle: React.CSSProperties = {};
+  let outStyle: React.CSSProperties = {};
+  if (tr) {
+    switch (tr.type) {
+      case "frost": // dissolve berkabut es ungu virus
+        inStyle = { opacity: smooth(0, 1, k), filter: `blur(${(1 - k) * 14}px)`, transform: `scale(${1.04 - k * 0.04})` };
+        outStyle = { filter: `blur(${k * 9}px)`, transform: `scale(${1 + k * 0.025})` };
+        overlay = { background: "radial-gradient(ellipse 90% 70% at 50% 45%, rgba(235,225,255,0.85), rgba(190,170,240,0.32) 60%, rgba(170,150,235,0) 100%)", opacity: bell * 0.48 };
+        break;
+      case "snow": // dissolve kabut salju (dominan, acuan Mind Sebentar)
+        inStyle = { opacity: smooth(0, 1, k), filter: `blur(${(1 - k) * 12}px)`, transform: `scale(${1.03 - k * 0.03})` };
+        outStyle = { filter: `blur(${k * 8}px)` };
+        overlay = { background: "radial-gradient(ellipse 95% 75% at 50% 50%, rgba(248,251,255,0.9), rgba(220,235,250,0.3) 65%, rgba(210,230,250,0) 100%)", opacity: bell * 0.55 };
+        break;
+      case "sky": // celup langit senja menuju panel rute
+        inStyle = { opacity: smooth(0.25, 1, k), filter: `blur(${(1 - k) * 10}px)` };
+        overlay = { background: "linear-gradient(180deg, #274E7E 0%, #7E97BC 55%, #F0A184 100%)", opacity: bell * 0.82 };
+        break;
+      case "dissolve": // dissolve rute panel ke panel
+        inStyle = { opacity: smooth(0, 1, k) };
+        overlay = { background: "radial-gradient(ellipse 85% 65% at 50% 48%, rgba(255,240,205,0.75), rgba(255,220,170,0) 70%)", opacity: bell * 0.26 };
+        break;
+      case "warm": // dissolve hangat jendela rumah sakit
+        inStyle = { opacity: smooth(0, 1, k), filter: `blur(${(1 - k) * 11}px)`, transform: `scale(${1.03 - k * 0.03})` };
+        outStyle = { filter: `blur(${k * 8}px)` };
+        overlay = { background: "radial-gradient(ellipse 90% 70% at 50% 50%, rgba(255,226,176,0.85), rgba(255,190,120,0.3) 62%, rgba(255,180,110,0) 100%)", opacity: bell * 0.5 };
+        break;
+      case "lantern": // lingkaran cahaya lentera membuka ke ranjang bayi
+        inStyle = { clipPath: `circle(${k * 135}% at 50% 58%)`, filter: `blur(${(1 - k) * 7}px)` };
+        overlay = { background: "radial-gradient(circle at 50% 58%, rgba(255,190,100,0.85), rgba(255,160,70,0) 55%)", opacity: bell * 0.4 };
+        break;
+    }
+  }
+  // fade masuk lembut dari Bagian 2 + fade keluar menuju Bagian 4
+  const edgeFade = t < 0.5 ? (1 - t / 0.5) * 0.5 : t > 23.15 ? ((t - 23.15) / 0.45) * 0.45 : 0;
+
+  return (
+    <PhotoLoader>
+      {tr ? (
+        <>
+          <AbsoluteFill style={outStyle}><SceneAt t={tr.at - 0.02} /></AbsoluteFill>
+          <AbsoluteFill style={inStyle}><SceneAt t={Math.max(t, tr.at + 0.01)} /></AbsoluteFill>
+        </>
+      ) : (
+        <SceneAt t={t} />
+      )}
+      {overlay && <AbsoluteFill style={{ pointerEvents: "none", ...overlay }} />}
+      {edgeFade > 0 && (
+        <AbsoluteFill style={{ pointerEvents: "none", background: "#0E1E3E", opacity: edgeFade }} />
       )}
       <CineGrade />
     </PhotoLoader>
