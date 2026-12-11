@@ -1166,7 +1166,7 @@ const Cemetery: React.FC<{ p: V3; rotY?: number; show1918?: boolean }> = ({ p, r
   );
 };
 
-const SeedVault: React.FC<{ p: V3; rotY?: number }> = ({ p, rotY = 0 }) => {
+const SeedVault: React.FC<{ p: V3; rotY?: number; glow?: number }> = ({ p, rotY = 0, glow = 1 }) => {
   const concrete = photoSet("vaultconcrete", 2, 2);
   const rockP = photoSet("rock", 1, 1);
   return (
@@ -1187,22 +1187,22 @@ const SeedVault: React.FC<{ p: V3; rotY?: number }> = ({ p, rotY = 0 }) => {
       {/* muka kaca bercahaya hijau */}
       <mesh position={[0, 0.12, 2.62]}>
         <shapeGeometry args={[triShape(2.7, 3.9)]} />
-        <meshStandardMaterial color="#BFFFD8" emissive="#2FE89A" emissiveIntensity={2.8} roughness={0.25} />
+        <meshStandardMaterial color={new THREE.Color("#5E7F6E").lerp(new THREE.Color("#BFFFD8"), glow).getStyle()} emissive="#2FE89A" emissiveIntensity={2.8 * glow} roughness={0.25} />
       </mesh>
       {([-0.62, 0, 0.62] as const).map((x) => (
         <B key={x} p={[x, 1.55, 2.66]} s={[0.09, 3.1 - Math.abs(x) * 1.7, 0.05]} c="#3A4552" rough={0.6} />
       ))}
       <Drift p={[-1.55, 0.55, 1.2]} sc={[0.9, 0.34, 2.2]} seed={21} night />
       <Drift p={[1.6, 0.5, 0.6]} sc={[0.85, 0.3, 2.0]} seed={22} night />
-      <Glow p={[0, 1.9, 3.1]} s={6.5} warm={false} opacity={0.55} />
-      <pointLight position={[0, 2.0, 3.6]} intensity={9} distance={10} color="#4DFFA8" />
+      <Glow p={[0, 1.9, 3.1]} s={6.5} warm={false} opacity={0.55 * glow} />
+      <pointLight position={[0, 2.0, 3.6]} intensity={9 * glow} distance={10} color="#4DFFA8" />
       {/* jalan setapak + lampu penuntun menuruni lereng */}
       {Array.from({ length: 6 }).map((_, i) => (
         <group key={i}>
           <B p={[Math.sin(i * 0.7) * 0.5, -0.35 - i * 0.42, 3.4 + i * 1.15]}
             s={[1.7, 0.14, 1.25]} c="#C9D5E6" rough={1} />
           <Sph p={[1.05 + Math.sin(i * 0.7) * 0.5, -0.12 - i * 0.42, 3.4 + i * 1.15]}
-            r={0.09} c="#D8FFE8" emissive="#2FE89A" ei={2.6} rough={0.3} />
+            r={0.09} c="#D8FFE8" emissive="#2FE89A" ei={2.6 * (0.35 + 0.65 * glow)} rough={0.3} />
         </group>
       ))}
     </group>
@@ -1335,7 +1335,7 @@ const SnowSparkle: React.FC<{ f: number }> = ({ f }) => {
   return <primitive object={points} />;
 };
 
-export const World: React.FC<{ f: number; night?: boolean; cemetery1918?: boolean }> = ({ f, night = false, cemetery1918 = true }) => {
+export const World: React.FC<{ f: number; night?: boolean; cemetery1918?: boolean; vaultGlow?: number }> = ({ f, night = false, cemetery1918 = true, vaultGlow = 1 }) => {
   const groundC = night ? "#AFC2DE" : "#FFFFFF";
   const snowPhoto = photoSet("snow", 30, 24);
   const asphalt = photoSet("roadsnow", 2.6, 28);
@@ -1495,7 +1495,7 @@ export const World: React.FC<{ f: number; night?: boolean; cemetery1918?: boolea
 
       {/* kuburan lama + brankas benih */}
       <group position={[-5.6, 0.45, -29.5]} scale={1.25}><Cemetery p={[0, 0, 0]} rotY={0.22} show1918={cemetery1918} /></group>
-      <group position={[9.6, 3.0, -34.5]} scale={0.88}><SeedVault p={[0, 0, 0]} rotY={-0.38} /></group>
+      <group position={[9.6, 3.0, -34.5]} scale={0.88}><SeedVault p={[0, 0, 0]} rotY={-0.38} glow={vaultGlow} /></group>
 
       {/* mobil salju + properti kota */}
       <Snowmobile p={[3.3, 0, -7.6]} rotY={0.55} c="#C93A22" />
