@@ -1,29 +1,23 @@
-# longyearbyen-render
+# Menggelitik Diri Sendiri — proyek 3D (Remotion + three.js)
 
-Jalur render GitHub Actions untuk film **Longyearbyen 3D** ("Kota yang
-Melarang Warganya Mati") — Bagian 2–4. Repo publik sementara; dihapus
-setelah film selesai dirakit (sumber kanonik tetap di VM).
+36 kalimat, narasi Alqis 116,69 dtk. Timing TERUKUR di `src/timing.ts`
+(dari `../audio/narasi-sentences.json`): B1 S01–S09 841f, B2 S10–S18 936f,
+B3 S19–S27 874f, B4 S28–S36 850f — total 3501 frame @30fps, 1080×1920.
 
-Dunia fotoreal v2 + stickman kanon (Remotion + three.js). Tekstur foto
-CC0 dipangkas ke 1K untuk SwiftShader GitHub Actions.
+## Struktur
+- `src/timing.ts` — peta suara terukur + pembagian bagian (satu-satunya sumber timing)
+- `src/scenes.tsx` — pementasan 36 kalimat, kamera santai per kalimat,
+  transisi dissolve bervariatif, tempelan CTA S36, komponen `Part`
+- `src/Bagian1..4.tsx` — pembungkus komposisi per bagian
+- `src/world.tsx` — ruang keluarga persisten + sudut lab London, plakat Gen
+- `src/fx.tsx` — otak/serebelum x-ray, jalur cahaya bercabang, ghost tebakan,
+  gelombang sinyal, label/stempel/balon pikiran, lengan robot + papan jeda
+- `src/figures.tsx` — stickman kanon v4 (body C) + wajah laugh/puzzled + rambut sanggul teman
+- `src/rig.ts`, `src/shell.tsx`, `src/phototex.tsx`, `src/GenPixels.ts` —
+  pola terbukti Longyearbyen (kamera, grade sinematik, tekstur CC0, logo Gen asli)
+- `public/tex/` — tekstur foto CC0 Poly Haven 1K (plaster/wood/concrete/leaves)
+- `remotion.config.ts` — delayRender timeout 240 dtk (pelajaran Longyearbyen)
 
-## Pembagian frame (garis waktu narasi Aoede 95,49 dtk @30fps)
-
-| Bagian | Kalimat | Rentang suara | Frame lokal | Komposisi |
-|---|---|---|---|---|
-| B1 | S01–S08 | 0,00–26,38 dtk | 791 | Bagian1 (render laptop) |
-| B2 | S09–S15 | 26,38–49,52 dtk | 695 | Bagian2 |
-| B3 | S16–S24 | 49,52–73,14 dtk | 708 | Bagian3 |
-| B4 | S25–S33 | 73,14–95,49 dtk | 671 | Bagian4 |
-
-## Cara render (setelah workflow ditempel manual)
-
-Actions → render-part → Run workflow, tiga kali bersamaan:
-- part=b2, frames=0-694, comp=Bagian2
-- part=b3, frames=0-707, comp=Bagian3
-- part=b4, frames=0-670, comp=Bagian4
-
-Hasil tiap run = artifact `render-b2` / `render-b3` / `render-b4` (mp4 senyap).
-
-CATATAN: Bagian2/3/4 saat ini KERANGKA dunia (lihat src/Bagian234.tsx);
-adegan per kalimat dibangun setelah revisi Bagian 1 disetujui Falken.
+Tanpa subtitle narasi bakar; label hanya di dalam dunia.
+Render bagian penuh: Bagian 1 Laptop SEKOLAH, Bagian 2–4 GitHub Actions
+(menunggu perintah — scaffold ini belum menyentuh laptop/GitHub).
