@@ -14,27 +14,34 @@ import { B, Cyl, Sph, Glow } from "./world";
 // ============================================================
 
 /* ---------- label teks dalam dunia (sprite terbaca) ---------- */
-const labelTex = (text: string, bg: string, fg: string) =>
-  ctex(`mg-label-${text}-${bg}`, 1024, 256, (g) => {
-    g.clearRect(0, 0, 1024, 256);
+/* label satu/dua baris: teks panjang dipecah "\n" agar font tetap
+   besar dan sprite muat utuh di bingkai potret (margin aman) */
+const labelTex = (text: string, bg: string, fg: string) => {
+  const lines = text.split("\n");
+  const H = lines.length > 1 ? 400 : 256;
+  return ctex(`mg-label-${text}-${bg}`, 1024, H, (g) => {
+    g.clearRect(0, 0, 1024, H);
     g.fillStyle = bg;
-    (g as any).roundRect(10, 38, 1004, 180, 52); g.fill();
+    (g as any).roundRect(10, 24, 1004, H - 48, 52); g.fill();
     g.strokeStyle = "rgba(20,16,8,0.55)"; g.lineWidth = 8;
-    (g as any).roundRect(10, 38, 1004, 180, 52); g.stroke();
+    (g as any).roundRect(10, 24, 1004, H - 48, 52); g.stroke();
     g.fillStyle = fg; g.textAlign = "center"; g.textBaseline = "middle";
-    let fs = 104;
+    let fs = lines.length > 1 ? 118 : 104;
     g.font = `900 ${fs}px Arial, sans-serif`;
-    const w = g.measureText(text).width;
+    const w = Math.max(...lines.map((l) => g.measureText(l).width));
     if (w > 920) { fs = Math.floor(fs * 920 / w); g.font = `900 ${fs}px Arial, sans-serif`; }
-    g.fillText(text, 512, 132);
+    lines.forEach((ln, i) =>
+      g.fillText(ln, 512, H / 2 + (i - (lines.length - 1) / 2) * (fs + 22)));
   });
+};
 
 export const LabelTag: React.FC<{
   text: string; p: V3; w?: number; bg?: string; fg?: string; pop?: number;
 }> = ({ text, p, w = 1.7, bg = "#FFF3D8", fg = "#26304A", pop = 1 }) => {
   const s = Math.max(0.001, pop) * (pop < 1 ? 0.7 + 0.3 * pop : 1);
+  const hRatio = text.includes("\n") ? 400 / 1024 : 1 / 4;
   return (
-    <sprite position={p} scale={[w * s, (w / 4) * s, 1]}>
+    <sprite position={p} scale={[w * s, w * hRatio * s, 1]}>
       <spriteMaterial map={labelTex(text, bg, fg)} transparent toneMapped={false} depthWrite={false} />
     </sprite>
   );
