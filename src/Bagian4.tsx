@@ -6,7 +6,7 @@ import { RigCam, ctex, clamp01, lerp, lerpV, easeInOutSoft, type V3 } from "./ri
 import { PhotoLoader } from "./phototex";
 import { World, StickChar, B, Cyl, Sph } from "./Longyear";
 
-export const B4_FRAMES = 671; // 0–22.37 dtk @30fps (S25–S33)
+export const B4_FRAMES = 761; // 0–25.37 dtk @30fps (S25–S33 + penutup ajakan 22.37–25.37)
 const FPS = 30;
 
 /* TANPA subtitle narasi (keputusan Falken): teks hanya dalam-dunia
@@ -50,6 +50,9 @@ const SHOTS: Shot[] = [
   { a: 18.04, b: 20.36, camA: [0.0, 2.2, 5.7], camB: [0.02, 2.16, 5.35], lookA: [0.55, 1.4, -3.4], lookB: [0.56, 1.38, -3.4], fovA: 50, fovB: 50 },
   // S33 bookend papan LONGYEARBYEN: mundur pelan satu arah, lebih lebar
   { a: 20.36, b: 22.37, camA: [-0.3, 2.3, 7.6], camB: [-0.1, 2.9, 10.4], lookA: [0.4, 1.5, -2.6], lookB: [0.38, 1.45, -2.8], fovA: 52, fovB: 52 },
+  // PENUTUP ajakan (perintah Falken 11 Des 12:20): kamera berlanjut
+  // mulus dari bookend, push-in sangat pelan; papan ajakan pop berurutan
+  { a: 22.37, b: 25.37, camA: [-0.1, 2.9, 10.4], camB: [-0.05, 2.75, 9.6], lookA: [0.38, 1.45, -2.8], lookB: [0.35, 1.5, -2.6], fovA: 52, fovB: 52 },
 ];
 
 /* ---------- jalur berjalan bersih (hukum Bagian1) ---------- */
@@ -195,6 +198,50 @@ const seedBoxTex = () => ctex("b4-seed-box", 256, 192, (g) => {
     g.fill();
   }
 });
+
+/* ajakan penutup TEMPELAN overlay (klarifikasi Falken 11 Des 12:22):
+   teks bergerak masuk dari kiri ke tengah, bukan properti dunia */
+const easeOutBack = (k: number) => {
+  const c = 1.70158, u = clamp01(k) - 1;
+  return 1 + (c + 1) * u * u * u + c * u * u;
+};
+const CtaOverlay: React.FC<{ t: number }> = ({ t }) => {
+  const line = (text: string, at: number, top: string, size: number) => {
+    const k = clamp01((t - at) / 0.6);
+    if (k <= 0) return null;
+    const x = -1150 + 1150 * easeOutBack(k);
+    return (
+      <div style={{
+        position: "absolute", top, left: 0, right: 0,
+        display: "flex", justifyContent: "center", pointerEvents: "none",
+      }}>
+        <div style={{
+          transform: `translateX(${x}px)`,
+          background: "rgba(13,22,38,0.62)", borderRadius: 999,
+          padding: "26px 56px 34px", textAlign: "center",
+          boxShadow: "0 18px 44px rgba(0,0,0,0.45)",
+          border: "3px solid rgba(255,210,74,0.85)",
+        }}>
+          <div style={{
+            fontFamily: "Arial, sans-serif", fontWeight: 900, fontSize: size,
+            color: "#FFF6DE", letterSpacing: 0.5, whiteSpace: "nowrap",
+            textShadow: "0 4px 0 rgba(13,22,38,0.9), 0 8px 22px rgba(0,0,0,0.55)",
+          }}>{text}</div>
+          <div style={{
+            height: 10, borderRadius: 5, background: "#FFD24A",
+            margin: "14px auto 0", width: `${Math.round(clamp01((t - at - 0.25) / 0.5) * 72)}%`,
+          }} />
+        </div>
+      </div>
+    );
+  };
+  return (
+    <>
+      {line("Tulis di komentar", 22.75, "57%", 92)}
+      {line("Follow buat cerita selanjutnya", 23.65, "69%", 64)}
+    </>
+  );
+};
 
 /* ---------- properti ---------- */
 const FlarePistol: React.FC = () => (
@@ -410,9 +457,13 @@ const SceneAt: React.FC<{ t: number }> = ({ t }) => {
     charPos = [-1.15, 0, -42.6]; charRot = Math.PI; pose = "lantern";
   } else if (t < 20.36) {
     charPos = [-0.95, 0, -1.95]; charRot = 0.18; pose = "wave";
-  } else {
+  } else if (t < 22.37) {
     charPos = [-0.8, 0, 1.9]; charRot = 0.22;
     bubble = t > 20.75 ? ["Berani tinggal", "di sini?"] : null;
+  } else {
+    // PENUTUP: tokoh melambai di samping papan ajakan
+    charPos = [-0.8, 0, 1.9]; charRot = 0.22; pose = "wave";
+    bubble = t < 22.9 ? ["Berani tinggal", "di sini?"] : null;
   }
 
   const bearK = eSeg(4.95, 7.92);
@@ -510,6 +561,8 @@ const SceneAt: React.FC<{ t: number }> = ({ t }) => {
         <SeedRacks f={f} countK={eSeg(15.72, 17.92)} />
       )}
 
+
+
       <RigCam pos={cam} look={look} fov={fov} />
     </Canvas45>
   );
@@ -580,7 +633,7 @@ export const Bagian4: React.FC = () => {
         break;
     }
   }
-  const edgeFade = t < 0.5 ? (1 - t / 0.5) * 0.5 : t > 21.92 ? ((t - 21.92) / 0.45) * 0.45 : 0;
+  const edgeFade = t < 0.5 ? (1 - t / 0.5) * 0.5 : t > 24.92 ? ((t - 24.92) / 0.45) * 0.45 : 0;
 
   return (
     <PhotoLoader>
@@ -593,6 +646,7 @@ export const Bagian4: React.FC = () => {
         <SceneAt t={t} />
       )}
       {overlay && <AbsoluteFill style={{ pointerEvents: "none", ...overlay }} />}
+      {t >= 22.37 && <CtaOverlay t={t} />}
       {edgeFade > 0 && (
         <AbsoluteFill style={{ pointerEvents: "none", background: "#0E1E3E", opacity: edgeFade }} />
       )}
