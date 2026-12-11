@@ -171,13 +171,13 @@ export const SceneAt: React.FC<{ t: number }> = ({ t }) => {
       actors = (<>
         <Hero p={heroP} face="smile" {...selfTickle(f)} headRy={0.05} />
         <WaveRings p={waist} f={f} strength={0.35} />
-        <ThoughtBubble lines={["Coba ya…"]} p={[0.52, 2.55, 0.3]} pop={popIn(k, 0.25)} w={1.2} />
+        <ThoughtBubble lines={["Coba ya…"]} p={[0.08, 2.55, 0.3]} pop={popIn(k, 0.25)} w={1.15} />
       </>); break;
     case 2:
       actors = (<>
         <Hero p={heroP} face="puzzled" {...selfTickle(f, 0.8)} headRx={0.12} />
         <WaveRings p={waist} f={f} strength={0.3} shrink={k * 0.8} />
-        <ThoughtBubble lines={["Tidak terasa?!"]} p={[0.55, 2.6, 0.3]} pop={popIn(k, 0.15)} w={1.35} />
+        <ThoughtBubble lines={["Tidak terasa?!"]} p={[0.08, 2.6, 0.3]} pop={popIn(k, 0.15)} w={1.28} />
       </>); break;
     case 3: {
       const walking = k < 0.82;
@@ -192,13 +192,13 @@ export const SceneAt: React.FC<{ t: number }> = ({ t }) => {
       actors = (<>
         <Hero p={heroP} face="calm" {...selfTickle(f, 0.55)} headRx={0.22} />
         <WaveRings p={waist} f={f} strength={0.45} />
-        <LabelTag text="sentuhan sama" p={[0.42, 1.55, 0.35]} w={1.3} pop={popIn(k)} />
+        <LabelTag text="sentuhan sama" p={[-0.02, 1.36, 0.35]} w={1.2} pop={popIn(k)} />
       </>); break;
     case 5:
       actors = (<>
         <Hero p={heroP} face="sad" armR={-0.25} armRz={1.05} armL={-0.25} armLz={-1.05} headRx={0.14} />
         <WaveRings p={waist} f={f} strength={0.35} shrink={0.55 + k * 0.45} />
-        <ThoughtBubble lines={["Hambar…"]} p={[0.52, 2.55, 0.3]} pop={popIn(k, 0.2)} w={1.15} />
+        <ThoughtBubble lines={["Hambar…"]} p={[0.05, 2.55, 0.3]} pop={popIn(k, 0.2)} w={1.1} />
       </>); break;
     case 6: {
       const arrived = k > 0.45;
@@ -215,61 +215,61 @@ export const SceneAt: React.FC<{ t: number }> = ({ t }) => {
         <Hero p={heroP} face="laugh" rotY={0.2} {...laughPose(f)} />
         <Friend p={friendP} face="sneaky" rotZ={-0.05} {...friendTickle(f)} />
         <WaveRings p={waist} f={f} strength={1.45} />
-        <ThoughtBubble lines={["Ampun!"]} p={[-1.02, 2.6, 0.3]} pop={popIn(k, 0.1)} w={1.2} />
+        <ThoughtBubble lines={["Ampun!"]} p={[-0.60, 2.62, 0.3]} pop={popIn(k, 0.1)} w={1.12} />
       </>); break;
     case 8:
       actors = (<>
         <Hero p={heroP} face="puzzled" {...selfTickle(f, 0.8)} />
-        <Friend p={[1.25, 0, -0.25]} face="smile" rotY={-0.35} armR={-0.2} armRz={0.85} armL={0} />
+        <Friend p={[0.90, 0, -0.25]} face="smile" rotY={-0.35} armR={-0.2} armRz={0.85} armL={0} />
         <WaveRings p={waist} f={f} strength={0.3} shrink={0.75} />
       </>); break;
     case 9:
       actors = (<>
         <Hero p={heroP} face="shock" armR={-2.55} armRz={-0.35} armL={-0.3} armLz={-0.5} headRx={-0.1} />
         {brain("brain")}
-        <LabelTag text="bukan kulit kebal" p={[0.42, 2.7, 0.3]} w={1.5} pop={popIn(k, 0.3)} />
+        <LabelTag text="bukan kulit kebal" p={[-0.14, 2.7, 0.3]} w={1.42} pop={popIn(k, 0.3)} />
       </>); break;
     case 10:
       actors = (<>
         <Hero p={heroP} face="sneaky" armR={-2.55} armRz={-0.35} armL={-0.3} armLz={-0.5} />
         {brain("brain")}
-        <LabelTag text="OTAK CURANG" p={[0.4, 2.72, 0.3]} w={1.45} bg="#26304A" fg="#FFD24A" pop={popIn(k, 0.25)} />
+        <LabelTag text="OTAK CURANG" p={[-0.18, 2.72, 0.3]} w={1.32} bg="#26304A" fg="#FFD24A" pop={popIn(k, 0.25)} />
       </>); break;
     case 11:
       actors = (<>
         <Hero p={heroP} face="calm" {...selfTickle(f, 0.65)} />
         {brain("brain")}
         <LightPath pts={pathToArm(heroP)} color="#F28C28" f={f} opacity={popIn(k, 0.1, 0.3)} radius={0.034} />
-        <LabelTag text="perintah gerak" p={[0.42, 2.68, 0.3]} w={1.4} bg="#FDEBD2" pop={popIn(k, 0.35)} />
+        <LabelTag text="perintah gerak" p={[-0.15, 2.68, 0.3]} w={1.32} bg="#FDEBD2" pop={popIn(k, 0.35)} />
       </>); break;
     case 12:
       actors = (<>
         <Hero p={heroP} face="calm" {...selfTickle(f, 0.65)} />
         {brain("brain")}
         {bothPaths(1, popIn(k, 0.15, 0.35))}
-        <LabelTag text="RANGKAP DUA" p={[0.4, 2.7, 0.3]} w={1.4} bg="#26304A" fg="#FFD24A" pop={popIn(k, 0.4)} />
+        <LabelTag text="RANGKAP DUA" p={[-0.15, 2.7, 0.3]} w={1.28} bg="#26304A" fg="#FFD24A" pop={popIn(k, 0.4)} />
       </>); break;
     case 13:
       actors = (<>
         <Hero p={heroP} face="calm" {...selfTickle(f, 0.8)} />
         {brain("dim")}
         {bothPaths(1, 0.22)}
-        <LabelTag text="salinan 1 → tangan" p={[0.45, 1.62, 0.4]} w={1.55} bg="#FDEBD2" pop={popIn(k)} />
+        <LabelTag text="salinan 1 → tangan" p={[-0.05, 1.38, 0.4]} w={1.35} bg="#FDEBD2" pop={popIn(k)} />
       </>); break;
     case 14:
       actors = (<>
         <Hero p={heroP} face="calm" {...selfTickle(f, 0.5)} />
         {brain("cerebellum")}
         {bothPaths(0.22, 1)}
-        <LabelTag text="salinan 2 → prediksi" p={[0.42, 2.68, 0.3]} w={1.6} bg="#D8F0FA" pop={popIn(k)} />
+        <LabelTag text="salinan 2 → prediksi" p={[-0.20, 2.68, 0.3]} w={1.45} bg="#D8F0FA" pop={popIn(k)} />
       </>); break;
     case 15:
       actors = (<>
         <Hero p={heroP} face="smile" armL={-2.5} armLz={-0.55} armR={0} headRy={-0.25} />
         {brain("cerebellum")}
         {bothPaths(0.15, 1)}
-        <LabelTag text="SEREBELUM" p={[0.35, 2.72, 0.3]} w={1.45} bg="#2A7A9E" fg="#FFFFFF" pop={popIn(k, 0.35)} />
-        <LabelTag text="otak kecil" p={[0.35, 2.3, 0.3]} w={1.05} bg="#D8F0FA" pop={popIn(k, 0.5)} />
+        <LabelTag text="SEREBELUM" p={[-0.25, 2.74, 0.3]} w={1.28} bg="#2A7A9E" fg="#FFFFFF" pop={popIn(k, 0.35)} />
+        <LabelTag text="otak kecil" p={[-0.22, 2.36, 0.3]} w={0.95} bg="#D8F0FA" pop={popIn(k, 0.5)} />
       </>); break;
     case 16: {
       // ghost datang duluan; tangan asli menyusul pelan
@@ -281,7 +281,7 @@ export const SceneAt: React.FC<{ t: number }> = ({ t }) => {
         {brain("cerebellum")}
         {bothPaths(0.35, 1)}
         <GhostTouch p={waist} f={f} opacity={popIn(k, 0.05, 0.25)} />
-        <LabelTag text="ditebak duluan" p={[0.45, 1.6, 0.4]} w={1.4} bg="#D8F0FA" pop={popIn(k, 0.2)} />
+        <LabelTag text="ditebak duluan" p={[-0.02, 1.38, 0.4]} w={1.28} bg="#D8F0FA" pop={popIn(k, 0.2)} />
       </>); break;
     }
     case 17:
@@ -290,7 +290,7 @@ export const SceneAt: React.FC<{ t: number }> = ({ t }) => {
         {brain("cerebellum")}
         {bothPaths(0.5, 1)}
         <GhostTouch p={waist} f={f} />
-        <LabelTag text="di mana · kapan · seberapa kuat" p={[0.05, 2.78, 0.3]} w={2.05} bg="#D8F0FA" pop={popIn(k, 0.1)} />
+        <LabelTag text={"di mana · kapan ·\nseberapa kuat"} p={[-0.15, 2.72, 0.3]} w={1.45} bg="#D8F0FA" pop={popIn(k, 0.1)} />
       </>); break;
     case 18:
       actors = (<>
@@ -299,7 +299,7 @@ export const SceneAt: React.FC<{ t: number }> = ({ t }) => {
         {bothPaths(0.7, 1)}
         <GhostTouch p={waist} f={f} check={k > 0.45} />
         <WaveRings p={waist} f={f} strength={0.4} shrink={k * 0.7} />
-        <LabelTag text="TEBAKAN TEPAT" p={[0.42, 2.68, 0.3]} w={1.45} bg="#3E9E4E" fg="#FFFFFF" pop={popIn(k, 0.45)} />
+        <LabelTag text="TEBAKAN TEPAT" p={[-0.15, 2.68, 0.3]} w={1.35} bg="#3E9E4E" fg="#FFFFFF" pop={popIn(k, 0.45)} />
       </>); break;
     case 19:
       actors = (<>
@@ -308,7 +308,7 @@ export const SceneAt: React.FC<{ t: number }> = ({ t }) => {
         {bothPaths(0.8, 0.8)}
         <GhostTouch p={[waist[0] - 0.42, waist[1] + 0.28, waist[2]]} f={f} opacity={0.9} />
         <WaveRings p={[waist[0] + 0.38, waist[1] + 0.28, waist[2]]} f={f} strength={0.75} />
-        <LabelTag text="tebakan = rasa asli?" p={[0.25, 2.75, 0.3]} w={1.7} pop={popIn(k, 0.2)} />
+        <LabelTag text={"tebakan =\nrasa asli?"} p={[-0.15, 2.70, 0.3]} w={1.30} pop={popIn(k, 0.2)} />
       </>); break;
     case 20:
       actors = (<>
@@ -316,27 +316,27 @@ export const SceneAt: React.FC<{ t: number }> = ({ t }) => {
         {brain("cerebellum")}
         {bothPaths(0.6, 0.9)}
         <WaveRings p={waist} f={f} strength={lerp(1.15, 0.4, easeInOutSoft(k))} shrink={k} />
-        <LabelTag text="sinyal dikecilkan" p={[0.45, 1.62, 0.4]} w={1.5} bg="#D8F0FA" pop={popIn(k, 0.3)} />
+        <LabelTag text="sinyal dikecilkan" p={[-0.05, 1.38, 0.4]} w={1.38} bg="#D8F0FA" pop={popIn(k, 0.3)} />
       </>); break;
     case 21:
       actors = (<>
         <Hero p={heroP} face="smile" {...selfTickle(f, 0.6)} />
         {brain("cerebellum")}
         <WaveRings p={waist} f={f} strength={0.35} shrink={0.9} />
-        <Stamp text="ULAH SENDIRI ✓" p={[0.22, 1.72, 0.55]} pop={popIn(k, 0.3, 0.3)} w={1.8} />
+        <Stamp text="ULAH SENDIRI ✓" p={[-0.02, 1.14, 0.55]} pop={popIn(k, 0.3, 0.3)} w={1.28} />
       </>); break;
     case 22:
       actors = (<>
         <Hero p={heroP} face="smile" armR={-0.3} armRz={1.5} armL={-0.3} armLz={-1.5} bobY={Math.sin(f * 0.06) * 0.02} />
         {brain("dim")}
         <CrossMark p={waist} s={0.30} />
-        <LabelTag text="abaikan · aman" p={[0.42, 2.62, 0.3]} w={1.35} bg="#DFF2E2" pop={popIn(k, 0.2)} />
+        <LabelTag text="abaikan · aman" p={[-0.10, 2.62, 0.3]} w={1.28} bg="#DFF2E2" pop={popIn(k, 0.2)} />
       </>); break;
     case 23:
       actors = (<>
         <Hero p={heroP} face="sad" {...selfTickle(f, 0.75)} />
         <WaveRings p={waist} f={f} strength={0.3} shrink={0.9} />
-        <ThoughtBubble lines={["Hambar…"]} p={[0.52, 2.55, 0.3]} pop={popIn(k, 0.25)} w={1.15} />
+        <ThoughtBubble lines={["Hambar…"]} p={[0.05, 2.55, 0.3]} pop={popIn(k, 0.25)} w={1.1} />
       </>); break;
     case 24:
       actors = (<>
@@ -344,7 +344,7 @@ export const SceneAt: React.FC<{ t: number }> = ({ t }) => {
         <Friend p={friendP} face="sneaky" rotZ={-0.05} {...friendTickle(f)} />
         {brain("dim")}
         <WaveRings p={waist} f={f} strength={1.3} />
-        <LabelTag text="tidak bisa ditebak" p={[0.25, 2.78, 0.3]} w={1.55} bg="#FDE8E8" pop={popIn(k, 0.25)} />
+        <LabelTag text="tidak bisa ditebak" p={[0.0, 2.78, 0.3]} w={1.48} bg="#FDE8E8" pop={popIn(k, 0.25)} />
       </>); break;
     case 25:
       actors = (<>
@@ -353,7 +353,7 @@ export const SceneAt: React.FC<{ t: number }> = ({ t }) => {
         {brain("dim")}
         <LightPath pts={pathToCere(heroP)} color="#3E9EBE" f={f} opacity={0.16} />
         <CrossMark p={[heroP[0] - 0.42, 1.95, heroP[2] + 0.25]} s={0.34} />
-        <LabelTag text="tanpa salinan perintah" p={[0.25, 2.8, 0.3]} w={1.75} bg="#FDE8E8" pop={popIn(k, 0.15)} />
+        <LabelTag text={"tanpa salinan\nperintah"} p={[-0.05, 2.74, 0.3]} w={1.38} bg="#FDE8E8" pop={popIn(k, 0.15)} />
         <WaveRings p={waist} f={f} strength={1.25} />
       </>); break;
     case 26:
@@ -361,14 +361,14 @@ export const SceneAt: React.FC<{ t: number }> = ({ t }) => {
         <Hero p={heroP} face="laugh" rotY={0.2} {...laughPose(f)} />
         <Friend p={friendP} face="sneaky" rotZ={-0.05} {...friendTickle(f)} />
         <WaveRings p={waist} f={f} strength={1.15 + k * 0.75} />
-        <LabelTag text="VOLUME PENUH" p={[0.22, 2.8, 0.3]} w={1.55} bg="#C62F2F" fg="#FFFFFF" pop={popIn(k, 0.2)} />
+        <LabelTag text="VOLUME PENUH" p={[0.0, 2.8, 0.3]} w={1.45} bg="#C62F2F" fg="#FFFFFF" pop={popIn(k, 0.2)} />
       </>); break;
     case 27:
       actors = (<>
         <Hero p={heroP} face="laugh" rotY={0.2} {...laughPose(f)} />
         <Friend p={friendP} face="smile" rotZ={-0.05} {...friendTickle(f)} />
         <WaveRings p={waist} f={f} strength={1.6} />
-        <ThoughtBubble lines={["Ampun!"]} p={[-1.02, 2.62, 0.3]} pop={popIn(k, 0.1)} w={1.2} />
+        <ThoughtBubble lines={["Ampun!"]} p={[-0.60, 2.62, 0.3]} pop={popIn(k, 0.1)} w={1.12} />
       </>); break;
     case 28:
       actors = (<>
@@ -376,7 +376,7 @@ export const SceneAt: React.FC<{ t: number }> = ({ t }) => {
         <Friend p={[1.05, 0, -0.30]} face="smile" coat rotY={-0.7} armR={-0.9} armRz={-0.3} armL={0} />
         <RobotArm base={[1.05, 1.03, -1.75]} target={[-0.42, 0.95, 0.30]}
           reach={0.25 + k * 0.35} f={f} wiggle={0.3} />
-        <LabelTag text="robot penggelitik" p={[0.55, 2.88, -0.6]} w={1.5} bg="#DCEEFF" pop={popIn(k, 0.3)} />
+        <LabelTag text="robot penggelitik" p={[0.30, 3.16, -0.6]} w={1.42} bg="#DCEEFF" pop={popIn(k, 0.3)} />
       </>); break;
     case 29:
       actors = (<>
@@ -407,20 +407,20 @@ export const SceneAt: React.FC<{ t: number }> = ({ t }) => {
         <GhostTouch p={[-0.95, 1.38, 0.42]} f={f} opacity={0.75} />
         <CrossMark p={[-0.95, 1.38, 0.55]} s={0.26} />
         <WaveRings p={[-0.42, 0.95, 0.42]} f={f} strength={1.55} />
-        <LabelTag text="TEBAKAN MELESET" p={[0.25, 2.82, -0.4]} w={1.65} bg="#C62F2F" fg="#FFFFFF" pop={popIn(k, 0.25)} />
+        <LabelTag text="TEBAKAN MELESET" p={[0.05, 2.82, -0.4]} w={1.52} bg="#C62F2F" fg="#FFFFFF" pop={popIn(k, 0.25)} />
       </>); break;
     case 32:
       actors = (<>
-        <Hero p={[-0.85, 0, 0.05]} face="shock" rotY={0.55} armR={-2.4} armRz={0.4} armL={-0.3} />
+        <Hero p={[-0.66, 0, 0.05]} face="shock" rotY={0.55} armR={-2.4} armRz={0.4} armL={-0.3} />
         <Friend p={[0.55, 0, 0.0]} face="laugh" rotY={-0.1} {...laughPose(f)}
           armR={selfTickle(f).armR} armRz={selfTickle(f).armRz}
           armL={selfTickle(f).armL} armLz={selfTickle(f).armLz} />
         <WaveRings p={[0.5, 0.92, 0.36]} f={f} strength={1.35} />
-        <ThoughtBubble lines={["Kok bisa?!"]} p={[-0.85, 2.68, 0.3]} pop={popIn(k, 0.35)} w={1.3} />
+        <ThoughtBubble lines={["Kok bisa?!"]} p={[-0.30, 2.68, 0.3]} pop={popIn(k, 0.35)} w={1.22} />
       </>); break;
     case 33:
       actors = (<>
-        <Hero p={[-0.85, 0, 0.05]} face="puzzled" rotY={0.5} armR={-0.4} armRz={0.6} />
+        <Hero p={[-0.60, 0, 0.05]} face="puzzled" rotY={0.5} armR={-0.4} armRz={0.6} />
         <Friend p={[0.55, 0, 0.0]} face="laugh" rotY={-0.1} {...laughPose(f)}
           armR={selfTickle(f).armR} armRz={selfTickle(f).armRz}
           armL={selfTickle(f).armL} armLz={selfTickle(f).armLz} />
@@ -428,14 +428,14 @@ export const SceneAt: React.FC<{ t: number }> = ({ t }) => {
         <LightPath pts={pathToCere([0.55, 0, 0])} color="#3E9EBE" f={f} opacity={0.18} />
         <CrossMark p={[0.13, 1.95, 0.25]} s={0.34} />
         <WaveRings p={[0.5, 0.92, 0.36]} f={f} strength={1.4} />
-        <LabelTag text="gagal dibatalkan" p={[0.3, 2.85, 0.3]} w={1.5} bg="#FDE8E8" pop={popIn(k, 0.2)} />
+        <LabelTag text="gagal dibatalkan" p={[0.08, 2.85, 0.3]} w={1.42} bg="#FDE8E8" pop={popIn(k, 0.2)} />
       </>); break;
     case 34:
       actors = (<>
         <Hero p={heroP} face="smile" {...selfTickle(f, 0.7)} />
-        <Friend p={[1.15, 0, -0.2]} face="smile" rotY={-0.4} armR={-0.25} armRz={1.6} armL={0} />
+        <Friend p={[0.86, 0, -0.2]} face="smile" rotY={-0.4} armR={-0.25} armRz={1.6} armL={0} />
         <WaveRings p={waist} f={f} strength={0.5} shrink={0.5} />
-        <ThoughtBubble lines={["Oh, paham!"]} p={[0.52, 2.6, 0.3]} pop={popIn(k, 0.3)} w={1.2} />
+        <ThoughtBubble lines={["Oh, paham!"]} p={[0.16, 2.6, 0.3]} pop={popIn(k, 0.3)} w={1.14} />
       </>); break;
     case 35:
       actors = (<>
@@ -444,7 +444,7 @@ export const SceneAt: React.FC<{ t: number }> = ({ t }) => {
         {bothPaths(0.8, 1)}
         <GhostTouch p={waist} f={f} check={k > 0.4} />
         <WaveRings p={waist} f={f} strength={0.45} shrink={0.85} />
-        <LabelTag text="dibatalkan duluan" p={[0.42, 2.68, 0.3]} w={1.5} bg="#D8F0FA" pop={popIn(k, 0.25)} />
+        <LabelTag text="dibatalkan duluan" p={[-0.12, 2.68, 0.3]} w={1.42} bg="#D8F0FA" pop={popIn(k, 0.25)} />
       </>); break;
     case 36:
     default:
