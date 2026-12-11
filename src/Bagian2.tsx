@@ -700,9 +700,10 @@ export const Bagian2: React.FC = () => {
         inStyle = { clipPath: `circle(${k * 135}% at 50% 60%)` };
         overlay = { background: "radial-gradient(circle at 50% 60%, rgba(255,190,100,0.85), rgba(255,160,70,0) 55%)", opacity: bell * 0.42 };
         break;
-      case "snow":
-        inStyle = { clipPath: `inset(0 ${(1 - k) * 100}% 0 0)` };
-        overlay = { background: `linear-gradient(100deg, rgba(255,255,255,0) ${k * 100 - 22}%, rgba(245,250,255,0.95) ${k * 100}%, rgba(255,255,255,0) ${k * 100 + 22}%)`, opacity: 0.55 };
+      case "snow": // dissolve kabut salju (acuan Mind Sebentar: dissolve dominan)
+        inStyle = { opacity: smooth(0, 1, k), filter: `blur(${(1 - k) * 12}px)`, transform: `scale(${1.03 - k * 0.03})` };
+        outStyle = { filter: `blur(${k * 8}px)` };
+        overlay = { background: "radial-gradient(ellipse 95% 75% at 50% 50%, rgba(248,251,255,0.9), rgba(220,235,250,0.3) 65%, rgba(210,230,250,0) 100%)", opacity: bell * 0.55 };
         break;
       case "iris":
         inStyle = { clipPath: `circle(${k * 135}% at 50% 46%)`, filter: `blur(${(1 - k) * 8}px)` };
