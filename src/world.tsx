@@ -573,21 +573,21 @@ export const LabWorld: React.FC<{ f: number }> = ({ f }) => {
       ))}
 
       {/* papan tulis LAB LONDON + poster serebelum + jam + plakat Gen */}
-      <group position={[-1.02, 2.72, -3.38]}>
-        <B p={[0, 0, -0.03]} s={[2.62, 1.80, 0.06]} c="#8A97A8" metal={0.4} rough={0.5} />
+      <group position={[-0.80, 2.72, -3.38]}>
+        <B p={[0, 0, -0.03]} s={[2.36, 1.66, 0.06]} c="#8A97A8" metal={0.4} rough={0.5} />
         <mesh position={[0, 0, 0.005]}>
-          <planeGeometry args={[2.50, 1.68]} />
+          <planeGeometry args={[2.26, 1.54]} />
           <meshStandardMaterial map={whiteboardTex()} roughness={0.55} />
         </mesh>
-        <B p={[0, -1.03, 0.08]} s={[2.6, 0.05, 0.16]} c="#8A97A8" metal={0.4} rough={0.5} />
+        <B p={[0, -0.95, 0.08]} s={[2.36, 0.05, 0.16]} c="#8A97A8" metal={0.4} rough={0.5} />
         {["#C62F2F", "#26304A", "#2A7A9E"].map((c, i) => (
           <Cyl key={c} p={[-0.8 + i * 0.3, -0.98, 0.10]} rt={0.022} rb={0.022} h={0.17} r={[0, 0, Math.PI / 2]} c={c} rough={0.6} />
         ))}
       </group>
-      <group position={[1.92, 2.88, -3.40]}>
-        <B p={[0, 0, -0.02]} s={[1.02, 1.36, 0.05]} c="#26304A" rough={0.85} />
+      <group position={[1.52, 2.84, -3.40]}>
+        <B p={[0, 0, -0.02]} s={[0.92, 1.24, 0.05]} c="#26304A" rough={0.85} />
         <mesh position={[0, 0, 0.008]}>
-          <planeGeometry args={[0.94, 1.26]} />
+          <planeGeometry args={[0.85, 1.15]} />
           <meshStandardMaterial map={posterTex()} roughness={0.85} />
         </mesh>
       </group>
