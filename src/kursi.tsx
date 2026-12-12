@@ -111,7 +111,7 @@ export const BusWindow: React.FC<{ x: number; lit: number }> = ({ x, lit }) => (
   </group>
 );
 
-export const BusSide: React.FC<{ p: V3; rotY?: number }> = ({ p, rotY = 0 }) => (
+export const BusSide: React.FC<{ p: V3; rotY?: number; wheelSpin?: number }> = ({ p, rotY = 0, wheelSpin = 0 }) => (
   <group position={p} rotation={[0, rotY, 0]}>
     {/* bodi utama: putih atas, biru bawah, atap */}
     <B p={[0, 2.02, 0]} s={[9.2, 1.95, 2.6]} c="#E9EDF3" rough={0.42} />
@@ -160,13 +160,21 @@ export const BusSide: React.FC<{ p: V3; rotY?: number }> = ({ p, rotY = 0 }) => 
     {[-3.15, 3.05].map((x, i) => (
       <group key={i}>
         <Cyl p={[x, 0.58, 1.24]} rt={0.72} rb={0.72} h={0.1} seg={28} r={[Math.PI / 2, 0, 0]} c="#0D1016" rough={0.95} />
-        <Cyl p={[x, 0.55, 1.26]} rt={0.55} rb={0.55} h={0.34} seg={28} r={[Math.PI / 2, 0, 0]} c="#14161A" rough={0.95} />
-        <Cyl p={[x, 0.55, 1.44]} rt={0.30} rb={0.30} h={0.05} seg={24} r={[Math.PI / 2, 0, 0]} c="#9AA4B2" metal={0.65} rough={0.32} />
-        <Cyl p={[x, 0.55, 1.47]} rt={0.11} rb={0.11} h={0.05} seg={16} r={[Math.PI / 2, 0, 0]} c="#5A6270" metal={0.6} rough={0.4} />
-        {[0, 1, 2, 3, 4, 5].map((j) => (
-          <Sph key={j} p={[x + Math.cos(j * Math.PI / 3) * 0.20, 0.55 + Math.sin(j * Math.PI / 3) * 0.20, 1.47]}
-            r={0.035} c="#3A3F48" sc={[1, 1, 0.5]} />
-        ))}
+        {/* roda BERPUTAR searah laju bus (wheelSpin = -jarak/r) */}
+        <group position={[x, 0.55, 0]} rotation={[0, 0, wheelSpin]}>
+          <Cyl p={[0, 0, 1.26]} rt={0.55} rb={0.55} h={0.34} seg={28} r={[Math.PI / 2, 0, 0]} c="#14161A" rough={0.95} />
+          <Cyl p={[0, 0, 1.44]} rt={0.30} rb={0.30} h={0.05} seg={24} r={[Math.PI / 2, 0, 0]} c="#9AA4B2" metal={0.65} rough={0.32} />
+          <Cyl p={[0, 0, 1.47]} rt={0.11} rb={0.11} h={0.05} seg={16} r={[Math.PI / 2, 0, 0]} c="#5A6270" metal={0.6} rough={0.4} />
+          {[0, 1, 2, 3, 4, 5].map((j) => (
+            <Sph key={j} p={[Math.cos(j * Math.PI / 3) * 0.20, Math.sin(j * Math.PI / 3) * 0.20, 1.47]}
+              r={0.035} c="#3A3F48" sc={[1, 1, 0.5]} />
+          ))}
+          {Array.from({ length: 12 }, (_, j) => {
+            const a = (j / 12) * Math.PI * 2;
+            return <NB key={`tp${j}`} p={[Math.cos(a) * 0.555, Math.sin(a) * 0.555, 1.30]}
+              s={[0.13, 0.07, 0.30]} c="#0B0D10" rough={1} r={[0, 0, a + Math.PI / 2]} />;
+          })}
+        </group>
       </group>
     ))}
     {/* ===== muka depan bus (+x): kaca depan, papan rute, lampu, bemper ===== */}
@@ -201,6 +209,23 @@ export const BusSide: React.FC<{ p: V3; rotY?: number }> = ({ p, rotY = 0 }) => 
       <B p={[0, 0.52, 0.08]} s={[2.5, 0.34, 0.16]} c="#2A2E36" rough={0.65} />
       <Sign p={[0, 0.52, 0.17]} w={0.78} h={0.24}
         tex={signTex("k13-plat", "DM 7313 K", "GORONTALO", "#101216", "#F5E9C8")} emissive={0.3} />
+    </group>
+    {/* muka belakang bus (-x): kaca, lampu rem, pelat */}
+    <group position={[-4.61, 0, 0]} rotation={[0, -Math.PI / 2, 0]}>
+      <B p={[0, 2.35, 0.02]} s={[1.9, 0.95, 0.05]} c="#141A24" rough={0.6} />
+      <B p={[0, 2.35, 0.05]} s={[1.74, 0.82, 0.03]} c="#101E30" emissive="#4A6E96" ei={0.22} rough={0.2} />
+      <Sign p={[0, 1.62, 0.05]} w={1.7} h={0.32}
+        tex={signTex("k13-po-belakang", "BINTANG TIMUR", "GORONTALO — MANADO", "#17457E")} emissive={0.35} />
+      {[-0.95, 0.95].map((x, i) => (
+        <group key={i}>
+          <B p={[x, 1.05, 0.04]} s={[0.34, 0.52, 0.05]} c="#2A2E36" rough={0.5} />
+          <B p={[x, 1.18, 0.07]} s={[0.24, 0.2, 0.03]} c="#C62828" emissive="#E53935" ei={1.4} />
+          <B p={[x, 0.92, 0.07]} s={[0.24, 0.16, 0.03]} c="#FF9A2E" emissive="#FF8A1E" ei={0.9} />
+        </group>
+      ))}
+      <B p={[0, 0.52, 0.08]} s={[2.5, 0.34, 0.16]} c="#2A2E36" rough={0.65} />
+      <Sign p={[0, 0.52, 0.17]} w={0.78} h={0.24}
+        tex={signTex("k13-plat-b", "DM 7313 K", "GORONTALO", "#101216", "#F5E9C8")} emissive={0.3} />
     </group>
     {/* spion luar kanan-kiri depan */}
     <Seg a={[4.55, 2.75, 1.25]} b={[4.95, 2.85, 1.62]} r={0.035} c="#14161C" />
@@ -244,11 +269,6 @@ export const BusSide: React.FC<{ p: V3; rotY?: number }> = ({ p, rotY = 0 }) => 
     {/* tapak ban + dinding ban + mudflap + knalpot + tutup tangki */}
     {[-3.15, 3.05].map((x, i) => (
       <group key={`tyre${i}`}>
-        {Array.from({ length: 12 }, (_, j) => {
-          const a = (j / 12) * Math.PI * 2;
-          return <NB key={j} p={[x + Math.cos(a) * 0.555, 0.55 + Math.sin(a) * 0.555, 1.30]}
-            s={[0.13, 0.07, 0.30]} c="#0B0D10" rough={1} r={[0, 0, a + Math.PI / 2]} />;
-        })}
         <NCyl p={[x, 0.55, 1.435]} rt={0.43} rb={0.43} h={0.03} seg={28} r={[Math.PI / 2, 0, 0]} c="#1E2228" rough={0.9} />
         <NB p={[x - 0.72, 0.30, 1.28]} s={[0.06, 0.52, 0.34]} c="#101216" rough={0.95} />
       </group>
@@ -309,6 +329,14 @@ export const Seat: React.FC<{ p: V3; n?: string; hot?: boolean }> = ({ p, n, hot
     <B p={[0, 1.42, -0.28]} s={[0.40, 0.22, 0.18]} c="#2E5A96" rough={0.95} />
     <B p={[-0.26, 0.22, 0.1]} s={[0.07, 0.45, 0.07]} c="#3A3F48" metal={0.5} />
     <B p={[0.26, 0.22, 0.1]} s={[0.07, 0.45, 0.07]} c="#3A3F48" metal={0.5} />
+    {/* sandaran tangan kiri-kanan: bantalan + penyangga (vonis Falken 12 Des 13:02) */}
+    {[-0.335, 0.335].map((ax, i) => (
+      <group key={`arm${i}`}>
+        <B p={[ax, 0.74, 0.02]} s={[0.09, 0.07, 0.52]} c="#2E5A96" rough={0.95} />
+        <B p={[ax, 0.60, 0.20]} s={[0.06, 0.24, 0.06]} c="#3A3F48" metal={0.5} />
+        <Seg a={[ax, 0.72, -0.20]} b={[ax, 0.95, -0.27]} r={0.028} c="#3A3F48" />
+      </group>
+    ))}
     {/* papan nomor tepat di atas kursi (tengah), penyangga ramping
         pendek dari sandaran kepala — vonis Falken 12 Des 11:14 */}
     {n && <><Seg a={[0, 1.50, -0.24]} b={[0, 1.72, -0.20]} r={0.007} c="#3A3F48" />
@@ -541,6 +569,9 @@ export const MirrorSeat: React.FC<{ x: number; hot?: boolean; headrest?: boolean
   <group position={[x, 0, 0]}>
     <B p={[0, -0.10, 0]} s={[0.34, 0.42, 0.05]} c={hot ? "#2E5A96" : "#24497E"} rough={0.95} />
     {headrest && <B p={[0, 0.16, 0]} s={[0.24, 0.13, 0.055]} c={hot ? "#3A6EAE" : "#2E5A96"} rough={0.95} />}
+    {/* sandaran tangan pantulan */}
+    <B p={[-0.20, -0.14, 0.01]} s={[0.055, 0.045, 0.06]} c="#2E5A96" rough={0.95} />
+    <B p={[0.20, -0.14, 0.01]} s={[0.055, 0.045, 0.06]} c="#2E5A96" rough={0.95} />
   </group>
 );
 /* sosok di pantulan spion: hanya kepala+torso di atas sandaran kursi
@@ -730,16 +761,16 @@ export const F4: React.FC = () => {
         </group>
       ))}
       {/* bus datang miring, lampu menembus kabut */}
-      <group position={[-1.35, 0, -3.9]} rotation={[0, 0.42, 0]}>
+      <group position={[-1.9, 0, -3.9]} rotation={[0, Math.PI / 2, 0]}>
         <BusSide p={[0, 0, 0]} />
       </group>
-      <Glow p={[2.6, 0.85, -1.2]} s={4.2} opacity={0.65} />
-      <pointLight position={[2.8, 1.0, -0.6]} intensity={40} distance={16} color="#FFD98A" />
+      <Glow p={[-1.9, 0.85, -9.2]} s={4.2} opacity={0.65} />
+      <pointLight position={[-1.9, 1.0, -8.6]} intensity={40} distance={16} color="#FFD98A" />
       <FogSheet p={[0, 1.5, -8.5]} w={20} h={4.6} opacity={0.34} color="#B9CBE2" />
       <FogSheet p={[-2, 1.1, -5.5]} w={13} h={3.2} opacity={0.26} color="#C7D6EA" />
       <FogSheet p={[1, 2.4, -14]} w={26} h={6.5} opacity={0.4} color="#A9BED8" />
       {/* rambu arah */}
-      <group position={[2.45, 0, 0.1]} rotation={[0, -0.30, 0]}>
+      <group position={[4.45, 0, -1.5]} rotation={[0, -0.12, 0]}>
         <Cyl p={[0, 1.35, 0]} rt={0.06} rb={0.06} h={2.7} c="#4A5058" metal={0.6} />
         <B p={[0, 2.92, 0]} s={[2.06, 0.84, 0.06]} c="#3A434F" metal={0.4} rough={0.5} />
         <Sign p={[0, 2.92, 0.045]} w={1.94} h={0.73} tex={signTex("k13-rambu2", "MANADO →", "← GORONTALO", "#0E4D2E")} emissive={0.4} />
