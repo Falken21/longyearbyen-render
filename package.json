@@ -10,16 +10,17 @@
     "remotion": "4.0.547",
     "three": "0.169.0"
   },
-  "description": "Longyearbyen 3D \u2014 jalur render GitHub Actions Bagian 2-4 (dunia fotoreal v2 + stickman kanon)",
+  "description": "Menggelitik Diri Sendiri 3D — stickman kanon, kamera santai, dissolve bervariatif",
   "devDependencies": {
     "@types/react": "18.3.3",
     "@types/three": "0.169.0",
     "typescript": "5.5.4"
   },
-  "name": "longyearbyen-render",
+  "name": "menggelitik-render",
   "private": true,
   "scripts": {
-    "compositions": "remotion compositions src/index.ts"
+    "compositions": "remotion compositions src/index.ts",
+    "typecheck": "tsc --noEmit"
   },
   "version": "1.0.0"
 }

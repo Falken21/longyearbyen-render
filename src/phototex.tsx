@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { staticFile, delayRender, continueRender } from "remotion";
 
 /* ============================================================
-   TEKSTUR FOTO CC0 (v3) — Poly Haven 2K (Diffuse + Normal GL +
+   TEKSTUR FOTO CC0 — Poly Haven 1K (Diffuse + Normal GL +
    Roughness), lihat public/tex/TEXTURES.md.
    PhotoLoader dipasang di SISI DOM komposisi (di luar canvas
    R3F) memakai delayRender klasik Remotion: seluruh komposisi
@@ -16,14 +16,13 @@ import { staticFile, delayRender, continueRender } from "remotion";
 export type PhotoSet = { diff: THREE.Texture; nor: THREE.Texture; rough: THREE.Texture; ao?: THREE.Texture };
 
 const DEFS: Record<string, { diff: string; nor: string; rough: string; ao?: string }> = {
+  // Tekstur CC0 Poly Haven 1K (dipangkas dari 2K uji-gaya-sticman utk SwiftShader)
+  plaster: { diff: "tex/plaster/diff.jpg", nor: "tex/plaster/nor.jpg", rough: "tex/plaster/rough.jpg" },
   wood: { diff: "tex/wood/diff.jpg", nor: "tex/wood/nor.jpg", rough: "tex/wood/rough.jpg" },
-  snow: { diff: "tex/snow/diff.jpg", nor: "tex/snow/nor.jpg", rough: "tex/snow/rough.jpg", ao: "tex/snow/ao.jpg" },
-  roadsnow: { diff: "tex/roadsnow/diff.jpg", nor: "tex/roadsnow/nor.jpg", rough: "tex/roadsnow/rough.jpg", ao: "tex/roadsnow/ao.jpg" },
-  rock: { diff: "tex/rock/diff.jpg", nor: "tex/rock/nor.jpg", rough: "tex/rock/rough.jpg", ao: "tex/rock/ao.jpg" },
-  rust: { diff: "tex/rust/diff.jpg", nor: "tex/rust/nor.jpg", rough: "tex/rust/rough.jpg", ao: "tex/rust/ao.jpg" },
-  sidingwood: { diff: "tex/sidingwood/diff.jpg", nor: "tex/sidingwood/nor.jpg", rough: "tex/sidingwood/rough.jpg", ao: "tex/sidingwood/ao.jpg" },
-  vaultconcrete: { diff: "tex/vaultconcrete/diff.jpg", nor: "tex/vaultconcrete/nor.jpg", rough: "tex/vaultconcrete/rough.jpg", ao: "tex/vaultconcrete/ao.jpg" },
-  roofmetal: { diff: "tex/roofmetal/diff.jpg", nor: "tex/roofmetal/nor.jpg", rough: "tex/roofmetal/rough.jpg", ao: "tex/roofmetal/ao.jpg" },
+  concrete: { diff: "tex/concrete/diff.jpg", nor: "tex/concrete/nor.jpg", rough: "tex/concrete/rough.jpg" },
+  leaves: { diff: "tex/leaves/diff.jpg", nor: "tex/leaves/nor.jpg", rough: "tex/leaves/rough.jpg" },
+  ground: { diff: "tex/ground/diff.jpg", nor: "tex/ground/nor.jpg", rough: "tex/ground/rough.jpg" },
+  roof: { diff: "tex/roof/diff.jpg", nor: "tex/roof/nor.jpg", rough: "tex/roof/rough.jpg" },
 };
 export type PhotoName = keyof typeof DEFS;
 const NSETS = Object.keys(DEFS).length;

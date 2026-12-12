@@ -16,7 +16,7 @@ const SKIN = "#F2C29B";
 
 export type FansFace =
   | "calm" | "smile" | "shock" | "angry" | "type" | "soft" | "proud"
-  | "sneaky" | "victim" | "eater" | "keeper" | "sad" | "sleepy";
+  | "sneaky" | "victim" | "eater" | "keeper" | "sad" | "sleepy" | "laugh" | "puzzled";
 
 const faceTexF = (kind: FansFace) =>
   ctex(`fans-face-${kind}`, 1024, 512, (g) => {
@@ -124,6 +124,27 @@ const faceTexF = (kind: FansFace) =>
       browSoft(-2);
       arc(cx, 292, 20, Math.PI * 0.15, Math.PI * 0.85, 13);
       blush();
+    } else if (kind === "laugh") {
+      // MENGgelitik: mata terpejam melengkung ke atas, mulut terbuka lebar tertawa
+      arc(cx - 64, 252, 27, Math.PI * 1.05, Math.PI * 1.95, 15);
+      arc(cx + 64, 252, 27, Math.PI * 1.05, Math.PI * 1.95, 15);
+      browSoft(-6);
+      g.beginPath(); g.ellipse(cx, 308, 34, 30, 0, 0, Math.PI * 2);
+      g.fillStyle = "#6E2A24"; g.fill();
+      g.beginPath(); g.ellipse(cx, 324, 20, 12, 0, 0, Math.PI * 2);
+      g.fillStyle = "#E87A7A"; g.fill(); g.fillStyle = INK;
+      g.fillStyle = "#FFFFFF"; g.fillRect(cx - 30, 282, 60, 12); g.fillStyle = INK;
+      blush("rgba(240,120,120,0.6)");
+    } else if (kind === "puzzled") {
+      // bingung: satu alis naik, mata melirik, mulut gelombang kecil
+      arc(cx - 64, 168, 30, Math.PI * 1.12, Math.PI * 1.88, 13);
+      line(cx + 34, 198, cx + 94, 202, 13);
+      eyeOpen(-56, 1.0); eyeOpen(72, 1.0);
+      g.lineWidth = 12; g.beginPath();
+      g.moveTo(cx - 26, 304);
+      g.quadraticCurveTo(cx - 13, 292, cx, 304);
+      g.quadraticCurveTo(cx + 13, 316, cx + 26, 304);
+      g.stroke();
     } else {
       // keeper: ramah melayani
       browSoft(); eyeOpen(-64); eyeOpen(64);
@@ -222,7 +243,7 @@ const Sph: React.FC<{ p: V3; r: number; c: string; sc?: V3 }> = ({ p, r, c, sc }
 );
 
 export type GearF =
-  | { kind: "none" } | { kind: "peci" } | { kind: "songkok" } | { kind: "cap"; color: string } | { kind: "kerudung"; color: string } | { kind: "caping" };
+  | { kind: "none" } | { kind: "peci" } | { kind: "songkok" } | { kind: "cap"; color: string } | { kind: "kerudung"; color: string } | { kind: "caping" } | { kind: "hair2" };
 
 /* ---------- PROPORSI TUBUH (perintah Falken 9 Des 00:49–00:50:
    "kepala karakter bisa diperkecil sedikit ga?" → "Buat proporsi
@@ -285,7 +306,27 @@ const HeadF: React.FC<{ face: FansFace; gear: GearF; rx?: number; ry?: number; y
       <sphereGeometry args={[0.46, 36, 26]} />
       <meshStandardMaterial map={faceTexF(face)} roughness={0.6} />
     </mesh>
-    {gear.kind !== "kerudung" && gear.kind !== "caping" && (
+    {gear.kind === "hair2" && (
+      /* RAMBUT TEMAN (Menggelitik): cokelat sanggul + jambang panjang,
+         beda jelas dari rambut hitam pendek tokoh utama */
+      <group>
+        <mesh position={[0, 0.06, -0.05]} rotation={[-0.50, 0, 0]} castShadow>
+          <sphereGeometry args={[0.472, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.48]} />
+          <meshStandardMaterial color="#5A3620" roughness={0.92} />
+        </mesh>
+        <mesh position={[0, 0.42, -0.30]} castShadow>
+          <sphereGeometry args={[0.17, 18, 14]} />
+          <meshStandardMaterial color="#5A3620" roughness={0.92} />
+        </mesh>
+        {[-1, 1].map((sd) => (
+          <mesh key={sd} position={[sd * 0.42, -0.16, 0.02]} rotation={[0.06, 0, sd * 0.10]} castShadow>
+            <capsuleGeometry args={[0.085, 0.34, 6, 12]} />
+            <meshStandardMaterial color="#5A3620" roughness={0.92} />
+          </mesh>
+        ))}
+      </group>
+    )}
+    {gear.kind !== "kerudung" && gear.kind !== "caping" && gear.kind !== "hair2" && (
       <mesh position={[0, 0.045, -0.04]} rotation={[-0.52, 0, 0]} castShadow>
         <sphereGeometry args={[0.468, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.46]} />
         <meshStandardMaterial color="#26221F" roughness={0.92} />
