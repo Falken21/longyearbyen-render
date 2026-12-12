@@ -39,13 +39,13 @@ const loop = (v: number, m: number) => ((v % m) + m) % m;
    sleep (S14) · empty (S7/S20) · sway (S21) · steam (S22) ·
    dark (S30 label terakhir)
    ============================================================ */
-const ROWS = [1.6, 0.2, -1.2, -2.6, -4.0];
+const ROWS = [1.6, 0.2, -1.2, -2.6];
 const COLS = [-1.02, -0.4, 0.4, 1.02];
-// 12 penumpang kursi 1-12; kursi 13 = baris 3 (ke-4) kolom 0 KOSONG
-// Penomoran berurutan depan->belakang 2-2: baris1=1-4, baris2=5-8,
-// baris3=9-12, baris4=13-16, baris5=17-20. 12 penumpang mengisi
-// kursi 1-12 persis; kursi 13 (baris4 kursi pertama) kosong
-// berikutnya, 14-20 kosong di belakangnya.
+// TOTAL HANYA 13 KURSI (pilihan Falken 12 Des 11:56 opsi 1):
+// penomoran berurutan depan->belakang 2-2: baris1=1-4, baris2=5-8,
+// baris3=9-12 terisi 12 penumpang; baris belakang HANYA kursi 13
+// (kiri) satu-satunya kosong/tidak dijual, sisi kanan belakang
+// tumpukan bagasi. Tidak ada kursi 14-20.
 const PASSENGERS: { r: number; c: number; shirt: string; gear?: { kind: "cap"; color: string } | { kind: "peci" } | { kind: "kerudung"; color: string } }[] = [
   { r: 0, c: 0, shirt: "#7A4A3A" }, { r: 0, c: 1, shirt: "#5A7E9E", gear: { kind: "kerudung", color: "#4A6E8E" } },
   { r: 0, c: 2, shirt: "#8E5A2A", gear: { kind: "peci" } }, { r: 0, c: 3, shirt: "#3E6E4E", gear: { kind: "cap", color: "#24344E" } },
@@ -83,24 +83,24 @@ const CabinWorld: React.FC<{ t: number; u: number; mode: CabinMode }> = ({ t, u,
     <group position={[0, vib, 0]}>
       <ambientLight intensity={0.5 * dim + 0.04} color="#FFE0B0" />
       <pointLight position={[0, 2.5, 0.5]} intensity={20 * dim} distance={11} color="#FFC98A" />
-      <pointLight position={[0, 2.5, -3.6]} intensity={14 * dim} distance={9} color="#FFBE78" />
+      <pointLight position={[0, 2.5, -2.9]} intensity={14 * dim} distance={9} color="#FFBE78" />
       {dark && <pointLight position={[-0.65, 1.9, -2.1]} intensity={lerp(2, 7, u)} distance={3.2} color="#FF9A7A" />}
-      <mesh position={[0, -0.01, -1.4]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[3.4, 10]} /><PhotoMat name="concrete" rx={3} ry={8} tint="#3E4654" />
+      <mesh position={[0, -0.01, -0.2]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[3.4, 7.2]} /><PhotoMat name="concrete" rx={3} ry={8} tint="#3E4654" />
       </mesh>
-      <B p={[0, 2.78, -1.4]} s={[3.4, 0.14, 10]} c="#D8DCE4" rough={0.8} />
+      <B p={[0, 2.78, -0.2]} s={[3.4, 0.14, 7.2]} c="#D8DCE4" rough={0.8} />
       {[-1.68, 1.68].map((x, i) => (
         <group key={i}>
-          <B p={[x, 0.75, -1.4]} s={[0.1, 1.5, 10]} c="#24497E" rough={0.8} />
+          <B p={[x, 0.75, -0.2]} s={[0.1, 1.5, 7.2]} c="#24497E" rough={0.8} />
           {/* kaca jendela tembus: lampu/pohon malam lewat di luar */}
-          <B p={[x, 2.0, -1.4]} s={[0.08, 1.0, 10]} c="#0E2038" emissive="#2A4A72" ei={0.45 * dim} rough={0.25} opacity={0.62} />
-          {[2.2, 0.8, -0.6, -2.0, -3.4, -4.8].map((z, j) => (
+          <B p={[x, 2.0, -0.2]} s={[0.08, 1.0, 7.2]} c="#0E2038" emissive="#2A4A72" ei={0.45 * dim} rough={0.25} opacity={0.62} />
+          {[2.2, 0.8, -0.6, -2.0, -3.4].map((z, j) => (
             <group key={j}>
               <B p={[x * 0.985, 2.0, z]} s={[0.05, 1.04, 0.09]} c="#141A24" />
               <B p={[x * 0.985, 2.42, z - 0.62]} s={[0.04, 0.2, 1.15]} c="#7E2A2A" opacity={0.92} />
             </group>
           ))}
-          <B p={[x, 2.56, -1.4]} s={[0.1, 0.16, 10]} c="#D8DCE4" />
+          <B p={[x, 2.56, -0.2]} s={[0.1, 0.16, 7.2]} c="#D8DCE4" />
           {/* cahaya tiang jalan menyapu lewat di luar jendela */}
           {[0, 1, 2].map((j) => {
             const z = 3.4 - loop(t * 5.2 + j * 4.1 + i * 2.0, 12.3);
@@ -117,23 +117,26 @@ const CabinWorld: React.FC<{ t: number; u: number; mode: CabinMode }> = ({ t, u,
           })}
         </group>
       ))}
-      {[1.2, -1.4, -4.0].map((z, i) => (
+      {[1.2, -1.4, -3.0].map((z, i) => (
         <group key={i}>
           <B p={[0, 2.68, z]} s={[0.5, 0.06, 0.9]} c="#FFE9A8" emissive="#FFD76A" ei={1.15 * dim} />
           <Glow p={[0, 2.6, z]} s={1.05} opacity={0.22 * dim} />
         </group>
       ))}
-      {[-1.25, 1.25].map((x, i) => <B key={i} p={[x, 2.42, -1.4]} s={[0.7, 0.07, 8.6]} c="#8B93A4" rough={0.7} />)}
+      {[-1.25, 1.25].map((x, i) => <B key={i} p={[x, 2.42, -0.4]} s={[0.7, 0.07, 6.2]} c="#8B93A4" rough={0.7} />)}
       {ROWS.map((z, ri) => (
         <group key={ri}>
-          {COLS.map((x, ci) =>
-            ri === 3 && ci === 0 ? null : (
-              <Seat key={ci} p={[x, 0, z]} n={String(ri * 4 + ci + 1)} />
-            )
-          )}
+          {ri < 3 && COLS.map((x, ci) => (
+            <Seat key={ci} p={[x, 0, z]} n={String(ri * 4 + ci + 1)} />
+          ))}
         </group>
       ))}
       <Seat13 sway={sway} labelGlow={dark ? lerp(0.6, 1.5, u) : 0.6} />
+      {/* sisi kanan baris belakang: tumpukan bagasi (bukan kursi) */}
+      <Luggage p={[0.42, 0, -2.62]} c="#8A3324" rotY={0.12} />
+      <Luggage p={[1.05, 0, -2.58]} c="#24507E" rotY={-0.18} />
+      <B p={[0.72, 0.62, -2.66]} s={[0.85, 0.42, 0.6]} c="#7A6248" rough={0.95} r={[0, 0.14, 0]} />
+      <B p={[0.72, 0.86, -2.66]} s={[0.87, 0.05, 0.62]} c="#5E4A34" rough={0.95} r={[0, 0.14, 0]} />
       {PASSENGERS.map((ps, i) => {
         const sleepK = mode === "sleep" ? ease(clamp01(u * 1.5 - i * 0.045)) : mode === "rear" || mode === "ghost" ? 0 : mode === "empty" ? 0.15 : 0.75;
         const breathe = Math.sin(t * 1.5 + i * 1.7) * 0.012;
@@ -174,14 +177,14 @@ const CabinWorld: React.FC<{ t: number; u: number; mode: CabinMode }> = ({ t, u,
           <B p={[0, 2.62, -0.16]} s={[1.02, 0.24, 0.02]} c="#1B2E4A" emissive="#33527E" ei={0.5} />
         </group>
       ) : (
-        <group position={[0, 0, -6.15]}>
+        <group position={[0, 0, -3.78]}>
           <B p={[0, 1.4, 0]} s={[3.4, 2.8, 0.12]} c="#1D3A66" rough={0.85} />
           <B p={[0, 2.05, 0.08]} s={[2.3, 0.95, 0.05]} c="#0E2038" emissive="#2A4A72" ei={0.5 * dim} rough={0.25} />
           <B p={[0, 2.05, 0.11]} s={[0.07, 0.95, 0.03]} c="#141A24" />
         </group>
       )}
-      <GenPlaque p={[-1.6, 2.15, -4.6]} s={0.4} r={[0, Math.PI / 2, 0]} />
-      <FogSheet p={[Math.sin(t * 0.4) * 0.5, 0.45, -3.4]} w={3.2} h={1.3} opacity={0.09} color="#C7D4E8" />
+      <GenPlaque p={[-1.6, 2.15, -3.35]} s={0.4} r={[0, Math.PI / 2, 0]} />
+      <FogSheet p={[Math.sin(t * 0.4) * 0.5, 0.45, -2.9]} w={3.2} h={1.3} opacity={0.09} color="#C7D4E8" />
     </group>
   );
   // S1: kamera dari belakang — seluruh kabin diputar, punggung
@@ -200,7 +203,7 @@ const TerminalWorld: React.FC<{ t: number; u: number; mode: TermMode }> = ({ t, 
   const dediWalk = mode === "intro" ? ease(u) : 0;
   const dediP: V3 = mode === "route" || mode === "drone" ? [-1.55, 0, 3.1]
     : mode === "intro" ? [lerp(2.4, 3.75, dediWalk), 0, lerp(3.1, 2.0, dediWalk)]
-    : [3.9, 0, 1.9];
+    : [2.85, 0, 2.75]; // door/udin: terpisah dari Pak Udin, tidak bertumpuk
   const doorK = mode === "door" ? ease(clamp01(u * 1.25)) : 1;
   const udinHead = mode === "udin" ? lerp(0.15, 1.05, ease(u)) : mode === "door" ? -0.35 : -0.7;
   return (
@@ -257,7 +260,9 @@ const TerminalWorld: React.FC<{ t: number; u: number; mode: TermMode }> = ({ t, 
           <Glow p={[0, 2.55, 0.35]} s={3.4} sy={1.5} opacity={0.28} />
         </group>
       )}
-      {/* Dedi: topi, kaos biru — konsisten antar-adegan */}
+      {/* Dedi: topi, kaos biru — konsisten antar-adegan.
+          mode exit: Dedi menyetir di dalam bus, TIDAK berdiri di terminal */}
+      {mode !== "exit" && (
       <Fig p={dediP} face={mode === "intro" ? "smile" : "calm"} gear={{ kind: "cap", color: "#14161C" }}
         shirt="#1D3A66" lowerColor="#2A2E36" body="C"
         rotY={mode === "route" || mode === "drone" ? -0.85 : mode === "intro" ? -0.45 : -0.5}
@@ -267,6 +272,7 @@ const TerminalWorld: React.FC<{ t: number; u: number; mode: TermMode }> = ({ t, 
         legRfwd={mode === "intro" ? Math.sin(t * 5.4) * 0.5 : 0}
         legLfwd={mode === "intro" ? Math.sin(t * 5.4 + Math.PI) * 0.5 : 0}
         bobY={mode === "intro" ? Math.abs(Math.sin(t * 5.4)) * 0.05 : Math.sin(t * 1.6) * 0.012} />
+      )}
       {/* Pak Udin: peci, baju cokelat */}
       <Fig p={mode === "door" ? [4.15, 0, 1.75] : mode === "udin" ? [3.55, 0, 2.3] : [5.1, 0, 1.4]}
         face="puzzled" gear={{ kind: "peci" }} shirt="#6E5136" lowerColor="#3A3226" body="C"
@@ -578,26 +584,32 @@ const DriverWorld: React.FC<{ t: number; u: number; mode: DriverMode }> = ({ t, 
         <B p={[0, 0, 0.005]} s={[1.48, 0.56, 0.02]} c="#1B2E4A" emissive="#33527E" ei={0.5 * flick} rough={0.15} />
         <B p={[0, 0.17, 0.02]} s={[1.3, 0.2, 0.015]} c="#0E1E38" emissive="#4A6E9E" ei={0.55} />
         <B p={[-0.35, 0.26, 0.025]} s={[0.3, 0.045, 0.015]} c="#FFE9A8" emissive="#FFD76A" ei={1.6 * flick} />
+        {/* baris belakang pantulan: HANYA kursi 13 (kiri), kanan bagasi */}
         <group position={[0, -0.06, 0.035]}>
-          <MirrorSeat x={-0.56} hot /><MirrorSeat x={-0.19} />
-          <MirrorSeat x={0.19} /><MirrorSeat x={0.56} />
+          <MirrorSeat x={-0.56} hot />
+          <B p={[0.28, -0.16, 0]} s={[0.62, 0.3, 0.05]} c="#4A3A2A" rough={0.95} />
+          <B p={[0.62, -0.05, 0]} s={[0.4, 0.24, 0.05]} c="#5E4A34" rough={0.95} />
         </group>
         {/* penumpang lain tegak/bernapas di pantulan */}
-        <group position={[0, Math.sin(t * 1.5) * 0.006, 0]}>
-          <MirrorPassenger x={-0.19} skin="#C89B78" shirt="#5E4A3A" hair="#1E1A16" tilt={sw(t, 0, 0.05, 0.7)} />
+        {/* penumpang kursi 9-12 di baris depan pantulan (lebih rendah) */}
+        <group position={[0, -0.10 + Math.sin(t * 1.5 + 1) * 0.006, 0.03]} scale={0.92}>
+          <MirrorPassenger x={-0.61} skin="#A87E5E" shirt="#44557E" hair="#14100C" tilt={sw(t, 3, 0.05, 0.62)} />
         </group>
-        <group position={[0, Math.sin(t * 1.5 + 2) * 0.006, 0]}>
-          <MirrorPassenger x={0.19} skin="#B98A66" shirt="#3E5648" hair="#24344E" cap tilt={sw(t, 1, 0.05, 0.6)} />
+        <group position={[0, -0.10 + Math.sin(t * 1.5) * 0.006, 0.03]} scale={0.92}>
+          <MirrorPassenger x={-0.21} skin="#C89B78" shirt="#5E4A3A" hair="#1E1A16" tilt={sw(t, 0, 0.05, 0.7)} />
         </group>
-        <group position={[0, Math.sin(t * 1.5 + 4) * 0.006, 0]}>
-          <MirrorPassenger x={0.56} skin="#D2A884" shirt="#6E4456" hair="#2A1E16" bun tilt={sw(t, 2, 0.05, 0.65)} />
+        <group position={[0, -0.10 + Math.sin(t * 1.5 + 2) * 0.006, 0.03]} scale={0.92}>
+          <MirrorPassenger x={0.21} skin="#B98A66" shirt="#3E5648" hair="#24344E" cap tilt={sw(t, 1, 0.05, 0.6)} />
+        </group>
+        <group position={[0, -0.10 + Math.sin(t * 1.5 + 4) * 0.006, 0.03]} scale={0.92}>
+          <MirrorPassenger x={0.61} skin="#D2A884" shirt="#6E4456" hair="#2A1E16" bun tilt={sw(t, 2, 0.05, 0.65)} />
         </group>
         {ghostOp > 0 && <MirrorGhostX smile={smileK} headUp={headUp} opacity={ghostOp} />}
         <group position={[0, -0.16, 0.095]}>
           <MirrorSeat x={-0.56} headrest={false} /><MirrorSeat x={-0.19} headrest={false} />
           <MirrorSeat x={0.19} headrest={false} /><MirrorSeat x={0.56} headrest={false} />
         </group>
-        {[-0.56, -0.19, 0.19, 0.56].map((x, i) => <Sign key={i} p={[x + 0.10, 0.235, 0.04]} w={0.13} h={0.13} tex={seatLabelTex(String(13 + i), i === 0)} emissive={i === 0 ? 0.8 : 0.45} />)}
+        <Sign p={[-0.56, 0.235, 0.04]} w={0.13} h={0.13} tex={seatLabelTex("13", true)} emissive={0.8} />
         {countN >= 0 && (
           /* titik hitung menyusuri 12 posisi kepala di spion */
           <group>
@@ -706,8 +718,9 @@ const SHOTS: Shot[] = [
   { world: (t, u) => <TerminalWorld t={t} u={u} mode="door" />, camA: [6.4, 2.3, 7.6], camB: [4.6, 2.0, 5.4], lookA: [3.1, 1.6, 0.6], lookB: [3.2, 1.55, 0.7], fov: 52 },
   // S10 wajah Pak Udin menghindar
   { world: (t, u) => <TerminalWorld t={t} u={u} mode="udin" />, camA: [2.1, 2.15, 6.4], camB: [2.75, 2.0, 5.0], lookA: [3.55, 1.85, 2.3], lookB: [3.6, 1.8, 2.3], fov: 50 },
-  // S11 Dedi tertawa, menyalakan mesin
-  { world: (t, u) => <DriverWorld t={t} u={u} mode="laugh" />, camA: [-2.5, 2.3, 5.6], camB: [-1.7, 2.1, 4.4], lookA: [0.7, 1.7, -0.4], lookB: [0.8, 1.65, -0.2], fov: 52 },
+  // S11 Dedi tertawa, menyalakan mesin — kamera depan-kiri sopir
+  // supaya wajah tertawa terlihat (bukan punggung kepala)
+  { world: (t, u) => <DriverWorld t={t} u={u} mode="laugh" />, camA: [-2.35, 2.15, -2.5], camB: [-1.75, 2.0, -1.85], lookA: [0.75, 1.72, 0.55], lookB: [0.82, 1.68, 0.6], fov: 52 },
   // S12 bus keluar terminal, tracking mengikuti
   { world: (t, u) => <TerminalWorld t={t} u={u} mode="exit" />, camA: [-3.4, 3.1, 13.5], camB: [3.8, 2.9, 12.8], lookA: [-0.4, 1.9, -1], lookB: [4.6, 1.9, -1], fov: 52 },
   // S13 jalan malam berkabut, crane turun
