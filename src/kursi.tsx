@@ -414,58 +414,64 @@ export const F1: React.FC = () => (
 
 /* ============ FRAME 2 — interior, kursi 13 berisi ============ */
 export const F2: React.FC = () => {
-  const rows = [1.6, 0.2, -1.2, -2.6, -4.0];
+  const rows = [1.6, 0.2, -1.2, -2.6];
   const skins = ["#7A4A3A", "#3E6E4E", "#8E5A2A", "#5A4A7E", "#7E3A4A", "#2A5A6E"];
   return (
     <>
       <ambientLight intensity={0.5} color="#FFE0B0" />
       <pointLight position={[0, 2.5, 0.5]} intensity={20} distance={11} color="#FFC98A" />
-      <pointLight position={[0, 2.5, -3.6]} intensity={14} distance={9} color="#FFBE78" />
+      <pointLight position={[0, 2.5, -2.9]} intensity={14} distance={9} color="#FFBE78" />
       {/* kabin: lantai, plafon, dinding jendela */}
-      <mesh position={[0, -0.01, -1.4]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[3.4, 10]} /><PhotoMat name="concrete" rx={3} ry={8} tint="#3E4654" />
+      <mesh position={[0, -0.01, -0.2]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[3.4, 7.2]} /><PhotoMat name="concrete" rx={3} ry={6} tint="#3E4654" />
       </mesh>
-      <B p={[0, 2.78, -1.4]} s={[3.4, 0.14, 10]} c="#D8DCE4" rough={0.8} />
+      <B p={[0, 2.78, -0.2]} s={[3.4, 0.14, 7.2]} c="#D8DCE4" rough={0.8} />
       {[-1.68, 1.68].map((x, i) => (
         <group key={i}>
-          <B p={[x, 0.75, -1.4]} s={[0.1, 1.5, 10]} c="#24497E" rough={0.8} />
-          <B p={[x, 2.0, -1.4]} s={[0.08, 1.0, 10]} c="#0A1424" emissive="#35507E" ei={0.5} rough={0.25} />
-          {[2.2, 0.8, -0.6, -2.0, -3.4, -4.8].map((z, j) => (
+          <B p={[x, 0.75, -0.2]} s={[0.1, 1.5, 7.2]} c="#24497E" rough={0.8} />
+          <B p={[x, 2.0, -0.2]} s={[0.08, 1.0, 7.2]} c="#0A1424" emissive="#35507E" ei={0.5} rough={0.25} />
+          {[2.2, 0.8, -0.6, -2.0, -3.4].map((z, j) => (
             <group key={j}>
               <B p={[x * 0.985, 2.0, z]} s={[0.05, 1.04, 0.09]} c="#141A24" />
               <B p={[x * 0.985, 2.42, z - 0.62]} s={[0.04, 0.2, 1.15]} c="#7E2A2A" opacity={0.92} />
             </group>
           ))}
-          <B p={[x, 2.56, -1.4]} s={[0.1, 0.16, 10]} c="#D8DCE4" />
+          <B p={[x, 2.56, -0.2]} s={[0.1, 0.16, 7.2]} c="#D8DCE4" />
         </group>
       ))}
       {/* lampu kabin + rak bagasi */}
-      {[1.2, -1.4, -4.0].map((z, i) => (
+      {[1.2, -1.4, -3.0].map((z, i) => (
         <group key={i}>
           <B p={[0, 2.68, z]} s={[0.5, 0.06, 0.9]} c="#FFE9A8" emissive="#FFD76A" ei={1.8} />
           <Glow p={[0, 2.6, z]} s={1.7} opacity={0.4} />
         </group>
       ))}
-      {[-1.25, 1.25].map((x, i) => <B key={i} p={[x, 2.42, -1.4]} s={[0.7, 0.07, 8.6]} c="#8B93A4" rough={0.7} />)}
-      {/* penomoran berurutan depan->belakang 2-2: baris1=1-4, baris2=5-8,
-          baris3=9-12, baris4=13-16, baris5=17-20. 12 penumpang mengisi
-          kursi 1-12; kursi 13 kosong berikutnya, 14-20 kosong di belakangnya */}
+      {[-1.25, 1.25].map((x, i) => <B key={i} p={[x, 2.42, -0.4]} s={[0.7, 0.07, 6.2]} c="#8B93A4" rough={0.7} />)}
+      {/* TOTAL HANYA 13 KURSI: baris1=1-4, baris2=5-8, baris3=9-12
+          terisi; baris belakang hanya kursi 13 (kiri), kanan bagasi */}
       {rows.map((z, ri) => (
         <group key={ri}>
-          {[-1.02, -0.40, 0.40, 1.02].map((x, ci) => (
-            <Seat key={ci} p={[x, 0, z]} n={String(ri * 4 + ci + 1)} hot={ri === 3 && ci === 0} />
+          {ri < 3 && [-1.02, -0.40, 0.40, 1.02].map((x, ci) => (
+            <Seat key={ci} p={[x, 0, z]} n={String(ri * 4 + ci + 1)} />
           ))}
+          {ri === 3 && <Seat p={[-1.02, 0, z]} n="13" hot />}
           {ri < 3 && [-1.02, -0.40, 0.40, 1.02].map((x, ci) => (
             <Fig key={`f${ci}`} p={[x, 0.42, z + 0.05]} face="sleepy" shirt={skins[(ri * 4 + ci) % 6]}
               lowerColor="#333A44" body="C" seated headRx={0.32} headRy={(ci % 2 ? 0.25 : -0.2)} s={0.92} />
           ))}
         </group>
       ))}
-      {/* penumpang 13: duduk di kursi 13 (baris ke-4, kursi pertama) */}
+      {/* penumpang 13: duduk di kursi 13, satu-satunya kursi belakang */}
       <Ghost13 p={[-1.02, 0.58, -2.55]} s={1.08} />
+      <Luggage p={[0.42, 0, -2.62]} c="#8A3324" rotY={0.12} />
+      <Luggage p={[1.05, 0, -2.58]} c="#24507E" rotY={-0.18} />
+      <B p={[0.72, 0.62, -2.66]} s={[0.85, 0.42, 0.6]} c="#7A6248" rough={0.95} r={[0, 0.14, 0]} />
+      {/* dinding belakang kabin pendek (bus kecil/medium 13 kursi) */}
+      <B p={[0, 1.4, -3.78]} s={[3.4, 2.8, 0.12]} c="#1D3A66" rough={0.85} />
+      <B p={[0, 2.05, -3.70]} s={[2.3, 0.95, 0.05]} c="#0E2038" emissive="#2A4A72" ei={0.5} rough={0.25} />
       <Glow p={[-1.02, 1.5, -2.2]} s={1.5} opacity={0.16} color="#BFD4EE" />
-      <GenPlaque p={[-1.60, 2.15, -4.6]} s={0.4} r={[0, Math.PI / 2, 0]} />
-      <FogSheet p={[0, 0.5, -3.2]} w={3.2} h={1.4} opacity={0.10} color="#C7D4E8" />
+      <GenPlaque p={[-1.60, 2.15, -3.35]} s={0.4} r={[0, Math.PI / 2, 0]} />
+      <FogSheet p={[0, 0.5, -2.9]} w={3.2} h={1.4} opacity={0.10} color="#C7D4E8" />
     </>
   );
 };
@@ -661,14 +667,19 @@ export const F3: React.FC = () => (
       <B p={[0, 0.17, 0.02]} s={[1.30, 0.20, 0.015]} c="#0E1E38" emissive="#4A6E9E" ei={0.55} />
       <B p={[-0.35, 0.26, 0.025]} s={[0.30, 0.045, 0.015]} c="#FFE9A8" emissive="#FFD76A" ei={1.6} />
       {/* barisan kursi belakang (sandaran menghadap cermin) */}
+      {/* baris belakang pantulan: HANYA kursi 13, kanan bagasi */}
       <group position={[0, -0.06, 0.035]}>
-        <MirrorSeat x={-0.56} hot /><MirrorSeat x={-0.19} />
-        <MirrorSeat x={0.19} /><MirrorSeat x={0.56} />
+        <MirrorSeat x={-0.56} hot />
+        <B p={[0.28, -0.16, 0]} s={[0.62, 0.3, 0.05]} c="#4A3A2A" rough={0.95} />
+        <B p={[0.62, -0.05, 0]} s={[0.4, 0.24, 0.05]} c="#5E4A34" rough={0.95} />
       </group>
-      {/* penumpang lain duduk/tidur di kursi belakang pantulan */}
-      <MirrorPassenger x={-0.19} skin="#C89B78" shirt="#5E4A3A" hair="#1E1A16" />
-      <MirrorPassenger x={0.19} skin="#B98A66" shirt="#3E5648" hair="#24344E" cap />
-      <MirrorPassenger x={0.56} skin="#D2A884" shirt="#6E4456" hair="#2A1E16" bun />
+      {/* penumpang kursi 9-12 baris depan pantulan */}
+      <group position={[0, -0.10, 0.03]} scale={0.92}>
+        <MirrorPassenger x={-0.61} skin="#A87E5E" shirt="#44557E" hair="#14100C" />
+        <MirrorPassenger x={-0.21} skin="#C89B78" shirt="#5E4A3A" hair="#1E1A16" />
+        <MirrorPassenger x={0.21} skin="#B98A66" shirt="#3E5648" hair="#24344E" cap />
+        <MirrorPassenger x={0.61} skin="#D2A884" shirt="#6E4456" hair="#2A1E16" bun />
+      </group>
       {/* sosok DUDUK di kursi 13: badan di atas sandaran kursinya,
           gaun tertutup sandaran kursi depan di pantulan */}
       <MirrorGhost />
@@ -676,7 +687,7 @@ export const F3: React.FC = () => (
         <MirrorSeat x={-0.56} headrest={false} /><MirrorSeat x={-0.19} headrest={false} />
         <MirrorSeat x={0.19} headrest={false} /><MirrorSeat x={0.56} headrest={false} />
       </group>
-      {[-0.56, -0.19, 0.19, 0.56].map((x, i) => <Sign key={i} p={[x, 0.235, 0.04]} w={0.11} h={0.11} tex={seatLabelTex(String(13 + i), i === 0)} emissive={i === 0 ? 0.8 : 0.45} />)}
+      <Sign p={[-0.56, 0.235, 0.04]} w={0.11} h={0.11} tex={seatLabelTex("13", true)} emissive={0.8} />
       {/* kilau diagonal cermin */}
       <B p={[-0.42, 0.05, 0.09]} s={[0.16, 0.62, 0.01]} c="#DCEAF8" opacity={0.13} r={[0, 0, 0.5]} />
     </group>
