@@ -612,6 +612,10 @@ const DriverWorld: React.FC<{ t: number; u: number; mode: DriverMode }> = ({ t, 
         <group position={[0, -0.10 + Math.sin(t * 1.5 + 4) * 0.006, 0.03]} scale={0.92}>
           <MirrorPassenger x={0.61} skin="#D2A884" shirt="#6E4456" hair="#2A1E16" bun tilt={sw(t, 2, 0.05, 0.65)} />
         </group>
+        {mode === "push" && (
+          /* sorotan tepat di belakang sosok kursi 13 (S18 saja) */
+          <Glow p={[-0.56, 0.02, 0.045]} s={0.62} sy={0.78} opacity={0.55} color="#FFE9C8" />
+        )}
         {ghostOp > 0 && <MirrorGhostX smile={smileK} headUp={headUp} opacity={ghostOp} />}
         <group position={[0, -0.16, 0.095]}>
           <MirrorSeat x={-0.56} headrest={false} /><MirrorSeat x={-0.19} headrest={false} />
@@ -775,8 +779,10 @@ const SHOTS: Shot[] = [
   { world: (t, u) => <DriverWorld t={t} u={u} mode="count" />, camA: [-1.35, 2.42, 3.4], camB: [-0.95, 2.5, 2.35], lookA: [-0.25, 2.48, -0.72], lookB: [-0.28, 2.52, -0.72], fov: 50 },
   // S17 sosok di kursi 13 via spion
   { world: (t, u) => <DriverWorld t={t} u={u} mode="ghost" />, camA: [-1.5, 2.4, 3.8], camB: [-1.05, 2.48, 2.7], lookA: [-0.2, 2.45, -0.72], lookB: [-0.22, 2.5, -0.72], fov: 50 },
-  // S18 push-in spion: rambut panjang, gaun putih
-  { world: (t, u) => <DriverWorld t={t} u={u} mode="push" />, camA: [-0.95, 2.5, 2.1], camB: [-0.62, 2.55, 1.15], lookA: [-0.14, 2.54, -0.72], lookB: [-0.12, 2.56, -0.72], fov: 48 },
+  // S18 push-in spion: rambut panjang, gaun putih — kamera + sorotan
+  // tepat ke sosok di kursi 13 (kiri spion), bukan tengah frame
+  // (vonis Falken 12 Des 13:43; hanya segmen ini yang diubah)
+  { world: (t, u) => <DriverWorld t={t} u={u} mode="push" />, camA: [-1.3, 2.58, 2.55], camB: [-1.05, 2.62, 1.6], lookA: [-0.74, 2.6, -0.72], lookB: [-0.76, 2.62, -0.72], fov: 48 },
   // S19 Dedi menoleh cepat, kamera ikut menyapu
   { world: (t, u) => <DriverWorld t={t} u={u} mode="turn" />, camA: [-2.4, 2.25, 5.2], camB: [-0.6, 2.15, 4.6], lookA: [0.8, 1.75, 0.2], lookB: [0.55, 1.6, -0.6], fov: 54, mid: [-1.9, 2.35, 5.6] },
   // S20 kursi 13 kosong
