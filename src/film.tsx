@@ -62,6 +62,14 @@ const Seat13: React.FC<{ sway?: number; labelGlow?: number }> = ({ sway = 0, lab
     <B p={[0, 0.48, 0]} s={[0.58, 0.16, 0.55]} c="#1D3A66" rough={0.95} />
     <B p={[-0.26, 0.22, 0.1]} s={[0.07, 0.45, 0.07]} c="#3A3F48" metal={0.5} />
     <B p={[0.26, 0.22, 0.1]} s={[0.07, 0.45, 0.07]} c="#3A3F48" metal={0.5} />
+    {/* sandaran tangan kursi 13 (vonis Falken 12 Des 13:02) */}
+    {[-0.335, 0.335].map((ax, i) => (
+      <group key={`arm13-${i}`}>
+        <B p={[ax, 0.74, 0.02]} s={[0.09, 0.07, 0.52]} c="#2E5A96" rough={0.95} />
+        <B p={[ax, 0.60, 0.20]} s={[0.06, 0.24, 0.06]} c="#3A3F48" metal={0.5} />
+        <Seg a={[ax, 0.72, -0.20]} b={[ax, 0.95, -0.27]} r={0.028} c="#3A3F48" />
+      </group>
+    ))}
     <group position={[0, 0.56, -0.28]} rotation={[sway, 0, 0]}>
       <B p={[0, 0.39, 0]} s={[0.58, 1.05, 0.16]} c="#2E5A96" rough={0.95} />
       <B p={[0, 0.86, 0]} s={[0.4, 0.22, 0.18]} c="#3A6EAE" rough={0.95} />
@@ -237,7 +245,7 @@ const TerminalWorld: React.FC<{ t: number; u: number; mode: TermMode }> = ({ t, 
         <GenPlaque p={[-7.9, 2.2, 0.68]} s={0.62} />
       </group>
       <group position={[busX, mode === "exit" ? Math.abs(Math.sin(t * 9)) * 0.02 : 0, -0.6]}>
-        <BusSide p={[0, 0, 0]} />
+        <BusSide p={[0, 0, 0]} wheelSpin={mode === "exit" ? -(busX + 0.65) / 0.55 : 0} />
         {mode === "door" && (
           /* daun pintu menutup di atas pintu bawaan bus */
           <group position={[3.62, 0, 1.40]}>
@@ -562,7 +570,7 @@ const DriverWorld: React.FC<{ t: number; u: number; mode: DriverMode }> = ({ t, 
         <B p={[-0.01, 0, 0]} s={[0.02, 1.05, 1.75]} c="#BFD4EE" opacity={0.08} rough={0.1} />
       </group>
       {[0, 1, 2].map((j) => {
-        const z = 2.6 - loop(j * 4.4 + t * speed, 13.2);
+        const z = -10.6 + loop(j * 4.4 + t * speed, 13.2);
         return (
           <group key={j} position={[4.1, 0, z]}>
             <Cyl p={[0, 1.9, 0]} rt={0.1} rb={0.17} h={3.8} c="#241C14" />
@@ -633,8 +641,14 @@ const DriverWorld: React.FC<{ t: number; u: number; mode: DriverMode }> = ({ t, 
    DUNIA JALAN MALAM BERKABUT (S13) — bus melaju, marka lewat
    ============================================================ */
 const RoadWorld: React.FC<{ t: number; u: number }> = ({ t, u }) => {
-  const busZ = lerp(-6.5, -2.6, ease(u));
-  const busX = lerp(-1.9, -1.15, ease(u));
+  // PARALLAX BENAR (vonis Falken 12 Des 13:02-13:03): bus melaju
+  // LURUS ke depan searah jalan (hadap -z, lajur kiri x=-1,9),
+  // roda berputar; dunia tepi jalan (marka, pohon, rambu, tiang,
+  // plakat) DIAM di tempatnya / bergerak mundur relatif (+z)
+  // melewati bus — tidak menempel mengikuti bus.
+  const busZ = lerp(1.8, -6.8, ease(u));
+  const travel = 1.8 - busZ;
+  const worldSpeed = 3.4;
   return (
     <>
       <Sky k="k13f-sky4" top="#040814" mid="#0C1C36" bot="#22344E" z={-38} />
@@ -650,39 +664,66 @@ const RoadWorld: React.FC<{ t: number; u: number }> = ({ t, u }) => {
       <mesh position={[0, -0.03, -4]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[44, 44]} /><PhotoMat name="ground" rx={10} ry={10} tint="#22301F" />
       </mesh>
+      {/* garis tepi jalan diam */}
+      {[-3.55, 3.55].map((x, i) => (
+        <B key={`edge${i}`} p={[x, 0.012, -4]} s={[0.14, 0.015, 40]} c="#C9D4E2" emissive="#8FA8CC" ei={0.22} />
+      ))}
+      {/* marka tengah bergerak mundur relatif terhadap bus */}
       {Array.from({ length: 14 }, (_, i) => {
-        const z = 8 - loop(i * 2.4 + t * 5.6, 33.6);
+        const z = -22 + loop(i * 2.4 + t * worldSpeed, 33.6);
         return <B key={i} p={[0, 0.012, z]} s={[0.16, 0.015, 1.2]} c="#E8D9A8" emissive="#E8D9A8" ei={0.25} />;
       })}
-      {[-5.2, 5.4].map((x, side) => (
+      {/* pohon + tiang lampu tepi jalan: tertinggal ke belakang */}
+      {[-6.6, 6.9].map((x, side) => (
         <group key={side}>
-          {Array.from({ length: 6 }, (_, j) => {
-            const z = 4 - loop(j * 5.2 + t * 5.6 + side * 2.4, 31.2);
+          {Array.from({ length: 7 }, (_, j) => {
+            const z = -30 + loop(j * 5.2 + t * worldSpeed + side * 2.4, 36.4);
             return (
               <group key={j} position={[x, 0, z]}>
                 <Cyl p={[0, 1.9, 0]} rt={0.11} rb={0.18} h={3.8} c="#241C14" />
-                <Sph p={[0, 4.6, 0]} r={1.7} c="#13261D" sc={[1, 1.3, 1]} />
-                <Sph p={[0.9, 3.8, 0.3]} r={1.1} c="#18301F" />
+                <Sph p={[0, 4.4, 0]} r={1.35} c="#13261D" sc={[1, 1.3, 1]} />
+                <Sph p={[0.8, 3.7, 0.3]} r={0.9} c="#18301F" />
+              </group>
+            );
+          })}
+          {Array.from({ length: 5 }, (_, j) => {
+            const z = -22 + loop(j * 7.3 + t * worldSpeed + side * 3.1 + 1.8, 36.5);
+            return (
+              <group key={`lp${j}`} position={[x * 0.82, 0, z]}>
+                <Cyl p={[0, 2.4, 0]} rt={0.06} rb={0.08} h={4.8} c="#2A2E36" metal={0.5} />
+                <Sph p={[side === 0 ? 0.7 : -0.7, 4.85, 0]} r={0.16} c="#FFE9A8" emissive="#FFC95E" ei={2.0} />
+                <Glow p={[side === 0 ? 0.7 : -0.7, 4.85, 0]} s={2.4} opacity={0.5} />
               </group>
             );
           })}
         </group>
       ))}
-      <group position={[busX, Math.abs(Math.sin(t * 10)) * 0.025, busZ]} rotation={[0, 0.42, 0]}>
-        <BusSide p={[0, 0, 0]} />
+      {/* rumah jauh diam di kiri jalan */}
+      {[[-10.5, -13], [-11.5, -3], [10.8, -9]].map(([x, z], i) => (
+        <group key={`hs${i}`} position={[x, 0, z]}>
+          <B p={[0, 1.5, 0]} s={[4.6, 3.0, 3.2]} c="#4A4238" />
+          <B p={[0, 3.35, 0]} s={[5.2, 0.16, 3.8]} c="#5E3428" r={[0.14, 0, 0]} />
+          <B p={[-1.1, 1.7, 1.62]} s={[0.85, 1.05, 0.04]} c="#2A1E0E" emissive="#FFB84D" ei={0.9} />
+          <B p={[1.1, 1.7, 1.62]} s={[0.85, 1.05, 0.04]} c="#2A1E0E" emissive="#FFB84D" ei={0.65} />
+        </group>
+      ))}
+      {/* bus lurus searah jalan, roda berputar */}
+      <group position={[-1.9, Math.abs(Math.sin(t * 10)) * 0.02, busZ]} rotation={[0, Math.PI / 2, 0]}>
+        <BusSide p={[0, 0, 0]} wheelSpin={-travel / 0.55} />
       </group>
-      <Glow p={[busX + 4.1, 0.9, busZ + 2.6]} s={4.4} opacity={0.65} />
-      <pointLight position={[busX + 4.3, 1.0, busZ + 3.2]} intensity={40} distance={16} color="#FFD98A" />
-      <FogSheet p={[Math.sin(t * 0.35) * 1.6, 1.5, -8.5]} w={20} h={4.6} opacity={0.34} color="#B9CBE2" />
-      <FogSheet p={[-2 + Math.sin(t * 0.45 + 2) * 1.4, 1.05, -5]} w={13} h={3.0} opacity={0.3} color="#C7D6EA" />
-      <FogSheet p={[1 + Math.sin(t * 0.28 + 4) * 1.8, 2.4, -14]} w={26} h={6.5} opacity={0.4} color="#A9BED8" />
-      <group position={[2.45, 0, 0.1]} rotation={[0, -0.3, 0]}>
+      <Glow p={[-1.9, 0.9, busZ - 5.4]} s={4.4} opacity={0.6} />
+      <pointLight position={[-1.9, 1.0, busZ - 5.2]} intensity={40} distance={16} color="#FFD98A" />
+      <FogSheet p={[Math.sin(t * 0.35) * 1.6, 1.5, -11]} w={20} h={4.6} opacity={0.32} color="#B9CBE2" />
+      <FogSheet p={[-2 + Math.sin(t * 0.45 + 2) * 1.4, 1.05, -7]} w={13} h={3.0} opacity={0.26} color="#C7D6EA" />
+      <FogSheet p={[1 + Math.sin(t * 0.28 + 4) * 1.8, 2.4, -16]} w={26} h={6.5} opacity={0.38} color="#A9BED8" />
+      {/* rambu DIAM di tepi kanan jalan — bus melewatinya */}
+      <group position={[4.0, 0, -3.2]} rotation={[0, -0.14, 0]}>
         <Cyl p={[0, 1.35, 0]} rt={0.06} rb={0.06} h={2.7} c="#4A5058" metal={0.6} />
-        <B p={[0, 2.92, 0]} s={[2.06, 0.84, 0.06]} c="#3A434F" metal={0.4} rough={0.5} />
-        <Sign p={[0, 2.92, 0.045]} w={1.94} h={0.73} tex={signTex("k13-rambu2", "MANADO →", "← GORONTALO", "#0E4D2E")} emissive={0.4} />
+        <B p={[0, 2.92, 0]} s={[1.72, 0.74, 0.06]} c="#3A434F" metal={0.4} rough={0.5} />
+        <Sign p={[0, 2.92, 0.045]} w={1.62} h={0.64} tex={signTex("k13-rambu2", "MANADO \u2192", "\u2190 GORONTALO", "#0E4D2E")} emissive={0.45} />
       </group>
-      <GenPlaque p={[-4.1, 1.15, 2.4]} s={0.55} r={[0, 0.4, 0]} />
-      <Cyl p={[-4.1, 0.45, 2.32]} rt={0.05} rb={0.05} h={0.95} c="#4A3A28" />
+      <GenPlaque p={[-4.7, 1.15, 1.8]} s={0.55} r={[0, 0.4, 0]} />
+      <Cyl p={[-4.7, 0.45, 1.72]} rt={0.05} rb={0.05} h={0.95} c="#4A3A28" />
     </>
   );
 };
@@ -724,7 +765,7 @@ const SHOTS: Shot[] = [
   // S12 bus keluar terminal, tracking mengikuti
   { world: (t, u) => <TerminalWorld t={t} u={u} mode="exit" />, camA: [-3.4, 3.1, 13.5], camB: [3.8, 2.9, 12.8], lookA: [-0.4, 1.9, -1], lookB: [4.6, 1.9, -1], fov: 52 },
   // S13 jalan malam berkabut, crane turun
-  { world: (t, u) => <RoadWorld t={t} u={u} />, camA: [3.1, 5.2, 12.5], camB: [2.2, 2.9, 11.2], lookA: [-0.7, 1.8, -4], lookB: [-0.5, 1.9, -3.4], fov: 52 },
+  { world: (t, u) => <RoadWorld t={t} u={u} />, camA: [4.7, 5.0, 12.2], camB: [3.9, 3.1, 11.2], lookA: [0.1, 1.8, -2.5], lookB: [-0.2, 1.85, -4.2], fov: 57 },
   // S14 penumpang tidur satu per satu
   { world: (t, u) => <CabinWorld t={t} u={u} mode="sleep" />, camA: [-0.4, 2.5, 5.9], camB: [0.45, 2.25, 4.2], lookA: [0, 1.2, -2.4], lookB: [0.1, 1.15, -2.6], fov: 56 },
   // S15 menghitung lewat spion
